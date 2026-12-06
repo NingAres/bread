@@ -8,6 +8,7 @@ type PickerCategory = Category | '全部' | '预食谱';
 type Props = {
  library: Ingredient[];
  usage: UsageCounts;
+ initialCategory?: Category;
  selectedIds?: string[];
  disableSelected?: boolean;
  disabledIds?: string[];
@@ -16,10 +17,10 @@ type Props = {
  onPreSelect?: (pre: PreRecipe) => void;
 };
 
-/** 配方和预食谱共用的分类卡片选择器；排序不修改原数组，只对确认保存累计频率。 */
-export function IngredientPicker({library,usage,selectedIds=[],disableSelected=false,disabledIds=[],preRecipes=[],onSelect,onPreSelect}:Props) {
+/** 共用分类卡片选择器；可指定默认分类，保留切换能力，排序不修改原数组。 */
+export function IngredientPicker({library,usage,initialCategory,selectedIds=[],disableSelected=false,disabledIds=[],preRecipes=[],onSelect,onPreSelect}:Props) {
  const availableCategories=categories.filter(c=>library.some(i=>i.category===c));
- const [category,setCategory]=useState<PickerCategory>(availableCategories.length===1&&!onPreSelect?availableCategories[0]:'全部');
+ const [category,setCategory]=useState<PickerCategory>(initialCategory&&availableCategories.includes(initialCategory)?initialCategory:availableCategories.length===1&&!onPreSelect?availableCategories[0]:'全部');
  const [query,setQuery]=useState('');
  const results=useRef<HTMLDivElement>(null);
  const visible=sortIngredients(library,usage).filter(i=>i.name.includes(query.trim())&&(category==='全部'||category===i.category));

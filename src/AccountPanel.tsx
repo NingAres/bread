@@ -1,12 +1,12 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { IconDownload, IconRefresh } from '@tabler/icons-react';
+import { IconCheck, IconChevronRight, IconCloud, IconCloudOff, IconDownload, IconHistory, IconLogout, IconRefresh, IconUpload, IconUser } from '@tabler/icons-react';
 import { authClient, runtime } from './data/runtime';
 import { createBackup, readBackup } from './data/backup';
 import type { Workspace } from './domain/workspace';
 import type { Conflict } from './domain/merge';
 
-/** Real account, local backup and per-record conflict controls share the existing modal surface. */
+/** 账户设置面板：沿用 Radix 弹窗语义，分组呈现真实同步状态、认证与备份操作。 */
 export function AccountPanel({ status }: { status: string }) {
   const state = useSyncExternalStore(runtime.subscribe, runtime.getSnapshot);
   const envelope = state.envelope!;
@@ -16,7 +16,13 @@ export function AccountPanel({ status }: { status: string }) {
   const [includeLocal, setIncludeLocal] = useState(envelope.scope.endsWith(':guest'));
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const [imported, setImported] = useState<Workspace | null>(null);
+  const importInput = useRef<HTMLInputElement>(null);
+  const signedIn = Boolean(state.owner && !state.needsLogin);
+  const syncLabel = !state.online ? '当前离线' : state.syncing ? '正在同步' : envelope.conflicts.length ? '版本冲突' : envelope.dirty ? '待同步' : state.error ? '同步异常' : state.lastSync ? '已同步' : '尚未同步';
+  const syncTone = !state.online || envelope.conflicts.length || state.error ? 'warning' : state.syncing || envelope.dirty || !state.lastSync ? 'pending' : 'success';
+  const nickname = state.displayName || state.email.split('@')[0] || '烘焙者';
 
+  /** 串行执行账户或备份操作，并将服务端错误转为可见反馈。 */
   async function perform(action: () => Promise<void>) {
     setBusy(true); setMessage('');
     try { await action(); } catch (error) {
@@ -25,6 +31,7 @@ export function AccountPanel({ status }: { status: string }) {
     }
     finally { setBusy(false); }
   }
+  /** 按当前表单模式完成登录、注册或邮箱验证码重置。 */
   async function login() {
     if (mode === 'reset') {
       if (!codeSent) {
@@ -45,6 +52,7 @@ export function AccountPanel({ status }: { status: string }) {
     await runtime.refreshSession(includeLocal);
     if (!runtime.getSnapshot().owner) throw new Error('会话尚未建立，请重试登录');
   }
+  /** 等待本机保存后下载带校验的备份，不导出会话或密钥。 */
   async function download() {
     await runtime.flush();
     const json = await createBackup(runtime.getSnapshot().envelope!);
@@ -54,26 +62,46 @@ export function AccountPanel({ status }: { status: string }) {
   }
 
   return <div className="account-panel">
-    <Dialog.Title>账户与数据</Dialog.Title>
-    <Dialog.Description>{state.owner ? state.email : state.needsLogin ? '本机数据已保留，登录后继续同步。' : '本机自动保存，登录后可在其他设备继续使用。'}</Dialog.Description>
-    {!state.owner || state.needsLogin ? <p className="account-save-status" role="status">{status}</p> : null}
-    {state.owner && !state.needsLogin ? <section className="account-section"><div className="sync-details"><span>{!state.online ? '当前离线' : state.syncing ? '正在同步' : envelope.conflicts.length ? '等待处理版本冲突' : envelope.dirty ? '本机有待同步修改' : '云端已同步'}</span><small>{state.lastSync ? `最近同步 ${new Date(state.lastSync).toLocaleTimeString('zh-CN')}` : '尚未完成同步'}</small></div><button className="secondary full-width" disabled={busy || state.syncing || !state.online || Boolean(envelope.conflicts.length)} onClick={() => void perform(() => runtime.synchronize())}><IconRefresh size={19}/>立即同步</button><button className="text-button full-width" disabled={busy} onClick={() => void perform(() => runtime.signOut())}>退出登录</button></section> : <form className="account-section" onSubmit={e => { e.preventDefault(); void perform(login); }}>
-      <div className="segmented"><button type="button" className={mode === 'login' ? 'selected' : ''} onClick={() => { setMode('login'); setMessage(''); }}>登录</button><button type="button" className={mode === 'signup' ? 'selected' : ''} onClick={() => { setMode('signup'); setMessage(''); }}>注册</button></div>
+    <header className="account-heading">
+      <Dialog.Title>账户与数据</Dialog.Title>
+      <Dialog.Description>{signedIn ? '管理账户、云端同步与本机备份。' : state.needsLogin ? '本机数据已保留，登录后继续同步。' : '登录后，在其他设备继续使用你的配方。'}</Dialog.Description>
+    </header>
+    {signedIn ? <>
+      <div className="account-identity">
+        <span className="account-avatar" aria-hidden="true">{nickname.slice(0, 1).toUpperCase()}{state.avatarUrl ? <img key={state.avatarUrl} src={state.avatarUrl} alt="" referrerPolicy="no-referrer" onError={e => { e.currentTarget.hidden = true; }}/> : null}</span>
+        <div className="account-identity-copy"><strong>{nickname}</strong><span>{state.email}</span></div>
+        <span className="account-session">已登录</span>
+      </div>
+      <section className="account-section" aria-labelledby="account-sync-title">
+        <h3 id="account-sync-title">云端同步</h3>
+        <div className="account-setting-row">
+          <span className={`account-row-icon ${syncTone}`} aria-hidden="true">{!state.online ? <IconCloudOff/> : <IconCloud/>}</span>
+          <div className="account-row-copy"><div className="account-sync-label"><strong>配方与原料</strong><span className={`account-badge ${syncTone}`} role="status">{syncTone === 'success' ? <IconCheck size={13}/> : null}{syncLabel}</span></div><small>{state.lastSync ? `最近同步 ${new Date(state.lastSync).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}` : '尚未完成首次同步'}</small></div>
+          <button className="secondary account-row-action" disabled={busy || state.syncing || !state.online || Boolean(envelope.conflicts.length)} onClick={() => void perform(() => runtime.synchronize())}><IconRefresh size={16} className={state.syncing ? 'account-syncing' : undefined}/>{state.syncing ? '同步中' : '立即同步'}</button>
+        </div>
+      </section>
+    </> : <form className="account-section account-auth" aria-label="账户登录与注册" onSubmit={e => { e.preventDefault(); void perform(login); }}>
+      <div className="account-auth-status"><IconUser size={18}/><span>{state.needsLogin ? '登录已过期' : '尚未登录'}</span><span className="account-save-status" role="status">{status}</span></div>
+      <div className="segmented"><button type="button" disabled={busy} aria-pressed={mode === 'login'} className={mode === 'login' ? 'selected' : ''} onClick={() => { setMode('login'); setCodeSent(false); setMessage(''); }}>登录</button><button type="button" disabled={busy} aria-pressed={mode === 'signup'} className={mode === 'signup' ? 'selected' : ''} onClick={() => { setMode('signup'); setCodeSent(false); setMessage(''); }}>注册</button></div>
+      {mode === 'reset' ? <h3>重置密码</h3> : null}
       <label className="stacked-field">邮箱<input aria-label="登录邮箱" type="email" autoComplete="email" maxLength={254} required value={email} onChange={e => setEmail(e.target.value)}/></label>
       {mode !== 'reset' || codeSent ? <label className="stacked-field">{mode === 'reset' ? '新密码' : '密码'}<input aria-label={mode === 'reset' ? '新密码' : '登录密码'} type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} maxLength={128} required value={password} onChange={e => setPassword(e.target.value)}/></label> : null}
       {mode === 'reset' && codeSent ? <label className="stacked-field">邮箱验证码<input aria-label="邮箱验证码" autoComplete="one-time-code" inputMode="numeric" required value={otp} maxLength={8} onChange={e => setOtp(e.target.value)}/></label> : null}
       {envelope.scope.endsWith(':guest') && mode !== 'reset' ? <label className="include-water compact-toggle"><input type="checkbox" checked={includeLocal} onChange={e => setIncludeLocal(e.target.checked)}/>同时导入本机配方</label> : null}
       <button className="primary full-width" disabled={busy || !state.configured || !state.online}>{busy ? '处理中…' : mode === 'reset' ? codeSent ? '重置密码' : '发送重置验证码' : mode === 'signup' ? '注册并同步' : '登录并同步'}</button>
-      <button className="text-button full-width" type="button" disabled={busy} onClick={() => { setMode('reset'); setCodeSent(false); setMessage(''); }}>忘记密码</button>
+      {mode !== 'reset' ? <button className="text-button account-forgot" type="button" disabled={busy} onClick={() => { setMode('reset'); setCodeSent(false); setMessage(''); }}>忘记密码</button> : null}
       {!state.configured ? <p className="help-text">云服务尚未连接，可继续本机使用和导出备份。</p> : null}
     </form>}
     {envelope.conflicts.length ? <section className="account-section"><h3>选择要保留的版本</h3>{envelope.conflicts.map(conflict => <ConflictChoice key={conflict.id} conflict={conflict} busy={busy} onChoose={choice => void perform(async () => { await runtime.resolve(conflict.id, choice); })}/>)}</section> : null}
-    <section className="account-section"><h3>备份与恢复</h3><div className="backup-actions"><button className="secondary" disabled={busy} onClick={() => void perform(download)}><IconDownload size={18}/>导出备份</button><label className="secondary import-label">导入备份<input type="file" aria-label="选择麦间备份" accept=".json,application/json" disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file) void perform(async () => { if (file.size > 20 * 1024 * 1024) throw new Error('备份超过 20 MB'); setImported(await readBackup(await file.text())); }); e.target.value = ''; }}/></label></div>
+    <section className="account-section" aria-labelledby="account-backup-title"><h3 id="account-backup-title">备份与恢复</h3>
+      <div className="account-setting-row"><span className="account-row-icon" aria-hidden="true"><IconDownload/></span><div className="account-row-copy"><strong>导出备份</strong><small>保存一份数据到本机</small></div><button className="secondary account-row-action" aria-label="导出备份" disabled={busy} onClick={() => void perform(download)}>导出</button></div>
+      <div className="account-setting-row"><span className="account-row-icon" aria-hidden="true"><IconUpload/></span><div className="account-row-copy"><strong>导入备份</strong><small>从备份文件恢复数据</small></div><button className="secondary account-row-action" aria-label="导入备份" disabled={busy} onClick={() => importInput.current?.click()}>导入</button><input ref={importInput} hidden type="file" aria-label="选择麦间备份" accept=".json,application/json" disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file) void perform(async () => { if (file.size > 20 * 1024 * 1024) throw new Error('备份超过 20 MB'); setImported(await readBackup(await file.text())); }); e.target.value = ''; }}/></div>
       {imported ? <div className="restore-confirm"><p>备份包含 {imported.recipes.length} 份配方、{imported.library.length} 种原料。恢复前会保留当前版本。</p><div className="dialog-actions"><button className="secondary" disabled={busy} onClick={() => setImported(null)}>取消</button><button className="primary" disabled={busy} onClick={() => void perform(async () => { await runtime.restore(imported); setImported(null); setMessage('备份已恢复，原数据保存在恢复记录中'); })}>恢复这份备份</button></div></div> : null}
-      {envelope.archives.length ? <details className="subtle-help"><summary>恢复记录（{envelope.archives.length}）</summary>{envelope.archives.slice().reverse().map(archive => <div className="archive-row" key={archive.id}><span>{archive.reason}<small>{new Date(archive.createdAt).toLocaleString('zh-CN')}</small></span><button className="text-button" onClick={() => setImported(archive.workspace)}>查看并恢复</button></div>)}</details> : null}
+      {envelope.archives.length ? <details className="account-history"><summary><IconHistory size={18}/><span>恢复记录</span><span className="account-history-count">{envelope.archives.length}</span><IconChevronRight size={16} className="account-history-chevron"/></summary>{envelope.archives.slice().reverse().map(archive => <div className="archive-row" key={archive.id}><span>{archive.reason}<small>{new Date(archive.createdAt).toLocaleString('zh-CN')}</small></span><button className="text-button" disabled={busy} onClick={() => setImported(archive.workspace)}>查看并恢复</button></div>)}</details> : null}
     </section>
     {message ? <p role="status" className="form-error">{message}</p> : null}
     {state.error ? <p role="alert" className="form-error">{state.error}</p> : null}
+    {signedIn ? <footer className="account-footer"><span><IconCheck size={15}/>{status}</span><button className="text-button account-signout" disabled={busy} onClick={() => void perform(() => runtime.signOut())}><IconLogout size={16}/>退出登录</button></footer> : null}
   </div>;
 }
 

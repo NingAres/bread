@@ -109,3 +109,11 @@
 ### 本轮线上复核
 
 已发布至https://bread.betterclipboard.top，Worker版本311465ab-467d-4eb9-9ac2-cb2807c80014。线上首页引用本次构建资源，生产config正确。独立未登录浏览器在真实HTTPS页面验证39项来源库、安佳原价、无有盐黄油预置、新建六项虚线、快捷补价返回25g并计算1.00元、删除恢复虚线及1182/390px无横溢；页面/控制台错误0。线上用游客本机资料验证，未读写用户真实账户。旧账户的升级通过34项测试中的真实Repository/同步引擎回归验证，新版打开并同步后执行，不声称已代用户检查或修改其生产账户。已查看线上截图online-six-desktop.png、online-six-mobile.png。
+
+## 2026-12-06 账户与数据面板替换
+
+参考 Radix Dialog 官方文档与 shadcn/ui Dialog 官方实现，复用已有 Radix/Tabler 依赖，采用账户资料、同步状态、备份操作行和退出登录底栏布局；未新增依赖或改动数据协议。仅账户/冲突弹窗应用新外壳，其他弹窗保持原样。参考：https://www.radix-ui.com/primitives/docs/components/dialog 、https://ui.shadcn.com/docs/components/radix/dialog 。
+
+本机 http://127.0.0.1:4180，Browser 插件不可用，使用已有 Playwright/Edge。1182×900、390/375/320×812 无横向溢出，已查看桌面与手机截图。页面身份、非空内容、无 Vite 错误覆盖、页面/控制台错误0和交互均通过。真实游客 IndexedDB 完成导出→导入→恢复、恢复记录、注册/重置表单导航、键盘导入及 Esc 关闭返回焦点。已登录资料、未同步/待同步/同步中/离线及相应按钮禁用采用隔离运行时数据验证，没有请求真实账户同步。34项测试和 TypeScript/Vite 构建通过，存在既有 zod 注释警告。
+
+证据位于忽略目录 Build/Intermediate/account-ui/：checks.json、account-panel.png、account-desktop.png、account-mobile.png、guest-desktop.png、guest-mobile.png。未发布本次账户面板，未复测真实云端认证、邮件或实机手机。共享工作区中其他来源的 workspace.ts、recipe-import.ts、recipe-process.ts 改动未纳入本次界面修改。

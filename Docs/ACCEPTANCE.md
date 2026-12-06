@@ -117,3 +117,9 @@
 本机 http://127.0.0.1:4180，Browser 插件不可用，使用已有 Playwright/Edge。1182×900、390/375/320×812 无横向溢出，已查看桌面与手机截图。页面身份、非空内容、无 Vite 错误覆盖、页面/控制台错误0和交互均通过。真实游客 IndexedDB 完成导出→导入→恢复、恢复记录、注册/重置表单导航、键盘导入及 Esc 关闭返回焦点。已登录资料、未同步/待同步/同步中/离线及相应按钮禁用采用隔离运行时数据验证，没有请求真实账户同步。34项测试和 TypeScript/Vite 构建通过，存在既有 zod 注释警告。
 
 证据位于忽略目录 Build/Intermediate/account-ui/：checks.json、account-panel.png、account-desktop.png、account-mobile.png、guest-desktop.png、guest-mobile.png。未发布本次账户面板，未复测真实云端认证、邮件或实机手机。共享工作区中其他来源的 workspace.ts、recipe-import.ts、recipe-process.ts 改动未纳入本次界面修改。
+
+### 账户面板发布与 GitHub 同步
+
+用户明确要求发布并纠正每次更新应同步GitHub。账户面板源码已提交78929d62923bda87dd51484ae1f110898b76d71d并推送main，发布使用该基线与本次三份界面文件的隔离快照，未包含共享工作区中正在开发的配方识别/制作流程代码。隔离快照34项测试和生产构建通过。
+
+2026-12-06已部署https://bread.betterclipboard.top，Cloudflare版本7dd04a01-0a1b-441d-9ef0-026fa5b22515。独立游客Edge/Playwright实测首页引用index-BBwLxj2J.js，API为bread-production且configured=true；桌面1182×900及390×844账户面板、备份导出、键盘导入、Esc焦点返回均通过，页面/控制台错误0。截图已查看，证据Build/Intermediate/account-ui/online-checks.json、online-desktop.png、online-mobile.png。未操作真实用户账户或复测邮件投递。

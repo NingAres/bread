@@ -75,6 +75,33 @@ export function withOvenTemperature(baking:RecipeProcess['baking'],key:'temperat
   return {...baking,text,[key]:value,temperature:null};
 }
 
+/** 展示时去除已由数值区表达的单一时长/炉温；范围、多段计时和不同值仍保留，原数据不变。 */
+export function processStepDescription(stage:TimedStage, kind:'firstRise'|'shaping'|'secondRise'|'baking', baking?:RecipeProcess['baking']): string {
+  let text=stage.text;
+  const times=[...text.matchAll(timePattern())];
+  const consecutive=times.length>0&&times.slice(1).every((match,index)=>text.slice(times[index].index!+times[index][0].length,match.index).trim()==='');
+  const qualified=times.length>0&&/(?:至少|至多|最多|最少|大约|约|不超过|不少于)[^\d，,。;；\n]{0,8}$|在\s*$/.test(text.slice(0,times[0].index));
+  if(stage.minutes!==null&&consecutive&&!qualified&&minutesFromText(text)===stage.minutes) {
+    const start=times[0].index!,end=times[times.length-1].index!+times[times.length-1][0].length;
+    text=text.slice(0,start)+text.slice(end);
+  }
+  if(kind==='baking'&&baking&&(times.length===0||consecutive)) {
+    const known=new Set([baking.temperature,baking.upperTemp,baking.lowerTemp].filter(value=>value!==null));
+    const temperatures=[...text.matchAll(/(\d+(?:\.\d+)?)\s*(?:℃|°\s*C|度)/gi)];
+    if(temperatures.every(match=>known.has(Number(match[1])))) {
+      const digits=(value:number)=>String(value).replace('.','\\.');
+      if(baking.temperature!==null) text=text.replace(new RegExp(`(?:上下火\\s*)?(?<![\\d.])${digits(baking.temperature)}\\s*(?:℃|°\\s*C|度)`,'gi'),'');
+      for(const [prefix,value] of [['上',baking.upperTemp],['下',baking.lowerTemp]] as const) if(value!==null) text=text.replace(new RegExp(`${prefix}(?:火|管)?\\s*${digits(value)}(?![\\d.])\\s*(?:℃|°\\s*C|度)?`,'gi'),'');
+    }
+  }
+  const phase=kind==='firstRise'?/^(?:第一次发酵|首次发酵|基础发酵|一发|发酵)/:kind==='secondRise'?/^(?:第二次发酵|最终发酵|二发|醒发|发酵)/:kind==='baking'?/^(?:烤箱)?(?:烘烤|烤|烘焙)/:null;
+  return text.split('\n').map(line=>{
+    let result=line.replace(/\(\s*\)|（\s*）/g,'').trim();
+    if(phase) result=result.replace(phase,'');
+    return result.replace(/^[\s，,。;；：:]+|[\s，,。;；：:]+$/g,'');
+  }).filter(Boolean).join('\n');
+}
+
 /** 校验流程的可选数值和文字边界；在本机、备份和 API 入口共用。 */
 export function validateProcess(value: unknown): asserts value is RecipeProcess {
   const object = (v: unknown): v is Record<string, unknown> => typeof v==='object'&&v!==null&&!Array.isArray(v);

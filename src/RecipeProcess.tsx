@@ -25,4 +25,3 @@ export function ProcessPanel({recipe,onEdit}:{recipe:Recipe;onEdit:()=>void}) {
     {process.sourceText?<details className="process-source"><summary>查看原始教程</summary><p>{process.sourceText}</p></details>:null}
   </section>;
 }
-

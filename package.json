@@ -1,0 +1,22 @@
+{
+  "name": "maijian", "private": true, "version": "0.1.0", "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env.local Cloud/dev.mjs",
+    "build": "tsc --noEmit && vite build",
+    "build:production": "node Cloud/build-production.mjs",
+    "deploy": "npm run build:production && npm exec --yes --package=wrangler@4.171.0 -- wrangler deploy",
+    "start": "node --env-file-if-exists=.env.local Cloud/server.mjs",
+    "test": "node --test src/domain/*.test.ts src/data/*.test.ts Cloud/*.test.mjs",
+    "db:migrate": "node --env-file-if-exists=.env.local Cloud/migrate.mjs"
+  },
+  "dependencies": {
+    "@neon/auth": "0.8.2", "@neondatabase/serverless": "1.2.2", "jose": "6.2.19",
+    "@radix-ui/react-dialog": "1.1.15", "@tabler/icons-react": "3.35.0",
+    "react": "19.2.0", "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0", "@types/react": "^19.2.0", "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "5.1.1", "typescript": "5.9.3", "vite": "7.2.2", "fake-indexeddb": "^6.2.4"
+  }
+}

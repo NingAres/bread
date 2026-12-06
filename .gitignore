@@ -1,0 +1,10 @@
+.context/
+node_modules/
+Build/
+.env*
+!.env.example
+.neon
+.wrangler/
+.dev.vars*
+Prototype/
+*.log

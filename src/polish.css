@@ -1,0 +1,109 @@
+/* 本轮定向打磨：保持选定结构，仅统一卡片网格与可中断的界面过渡。 */
+:root {
+  --ease-interface: cubic-bezier(0.16, 1, 0.3, 1);
+  --tab-time: 360ms;
+  --dialog-time: 360ms;
+}
+
+.top-tabs { position: relative; --tab-size: 145px; --tab-gap: 24px; }
+.top-tabs button.active::after { display: none; }
+.top-tabs::after {
+  content: ''; position: absolute; bottom: -1px; left: 0;
+  width: var(--tab-size); height: 3px; background: var(--green); pointer-events: none;
+  transform: translateX(calc(var(--active-tab) * (100% + var(--tab-gap))));
+}
+.tab-panel { opacity: 1; }
+.ingredient-symbol {
+  display: inline-block; flex-shrink: 0; vertical-align: middle;
+  width: var(--symbol-size, 36px); height: var(--symbol-size, 36px);
+  background-color: currentColor;
+  mask: var(--food-icon) center / contain no-repeat;
+}
+.food-butter { transform: translateY(-2px); }
+
+/* 标题、数值、说明均占固定行；图标中心不再随文字高度浮动。 */
+.ingredient-grid { grid-auto-rows: 1fr; }
+.ingredient-card { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; column-gap: 20px; min-height: 178px; }
+.ingredient-card .icon-badge { position: static; width: 66px; height: 66px; margin: 0; align-self: center; }
+.ingredient-card .card-content { display: grid; grid-template-rows: 32px 56px 28px; width: 100%; align-content: center; padding: 0; }
+.ingredient-card .card-name { margin: 0; padding: 0 12px 0 0; height: auto; max-width: 100%; align-self: center; display: block; white-space: nowrap; }
+.ingredient-card .card-quantity { margin: 0; line-height: 1; align-self: center; font-variant-numeric: tabular-nums; }
+.ingredient-card .card-caption { margin: 0; align-self: center; line-height: 1.5; }
+.icon-badge svg, .icon-badge .ingredient-symbol { display: block; width: 36px; height: 36px; }
+.ingredient-card .card-edit { top: 18px; right: 17px; }
+.library-grid .ingredient-card .card-content { grid-template-rows: 30px 46px 25px; }
+.library-price { margin: 0; align-self: center; font-variant-numeric: tabular-nums; }
+.add-card { min-height: 178px; }
+
+/* forceMount仅维持退出过渡，transitionend后由React卸载并归还焦点。 */
+.dialog-overlay { animation: none; opacity: 0; transition: opacity 120ms var(--ease-interface); }
+.dialog-content { animation: none; opacity: 0; overscroll-behavior: contain; transition: opacity 120ms var(--ease-interface); }
+.dialog-overlay[data-state='open'], .dialog-content[data-state='open'] { opacity: 1; }
+.dialog-content[data-state='closed'], .dialog-overlay[data-state='closed'] { pointer-events: none; }
+.dialog-content[data-state='closed'] { transition-duration: 220ms; }
+.dialog-overlay[data-state='closed'] { transition-duration: 200ms; }
+
+@media (hover: hover) {
+  .ingredient-card:hover { border-color: #8da88d; box-shadow: 0 3px 12px #1b4c320c; }
+}
+/* 页签与弹窗按用户确认的节奏播放，不另设系统偏好分支。 */
+  .top-tabs::after { transition: transform var(--tab-time) var(--ease-interface); }
+  .top-tabs button { transition: color var(--tab-time) var(--ease-interface); }
+  .tab-panel { transform: translateY(0); transition: opacity var(--tab-time) var(--ease-interface), transform var(--tab-time) var(--ease-interface); }
+  .dialog-overlay { transition-duration: 280ms; }
+  .dialog-content { transform: translate(-50%, -50%) translateY(28px) scale(0.94); transition: opacity var(--dialog-time) var(--ease-interface), transform var(--dialog-time) var(--ease-interface); }
+  .dialog-content[data-state='open'] { transform: translate(-50%, -50%) translateY(0) scale(1); }
+  .dialog-content[data-state='closed'] { transform: translate(-50%, -50%) translateY(16px) scale(0.96); transition-duration: 220ms; }
+  .primary, .secondary, .close-button, .ingredient-card, .add-card { transition: scale 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out; }
+  .primary:not(:disabled):active, .secondary:not(:disabled):active, .close-button:not(:disabled):active { scale: 0.96; }
+  @starting-style {
+    .tab-panel.has-tab-transition { opacity: 0.15; transform: translateY(20px); }
+    .dialog-overlay[data-state='open'] { opacity: 0; }
+    .dialog-content[data-state='open'] { opacity: 0; transform: translate(-50%, -50%) translateY(28px) scale(0.94); }
+  }
+@media (hover: none) {
+  .ingredient-card:hover { border-color: transparent; box-shadow: none; }
+  .add-card:hover { background: #f0f4ed; border: 1px dashed #abc1ab; }
+}
+@media (max-width: 1200px) and (min-width: 651px) {
+  .ingredient-card { grid-template-columns: 53px minmax(0, 1fr); column-gap: 13px; min-height: 164px; }
+  .ingredient-card .icon-badge { width: 53px; height: 53px; }
+  .ingredient-card .card-content { grid-template-rows: 28px 46px 25px; }
+  .icon-badge svg, .icon-badge .ingredient-symbol { width: 31px; height: 31px; }
+}
+@media (max-width: 900px) { .top-tabs { --tab-size: 125px; --tab-gap: 16px; } }
+@media (max-width: 650px) {
+  .top-tabs { --tab-size: calc(25% - 16px); --tab-gap: 16px; }
+  .top-tabs::after { left: 8px; }
+  .ingredient-card { display: block; position: relative; min-height: 158px; padding: 17px 14px; }
+  .ingredient-card .icon-badge { position: absolute; top: 17px; left: 13px; width: 42px; height: 42px; }
+  .ingredient-card .card-content { grid-template-rows: 43px 45px 24px; }
+  .ingredient-card .card-name { margin-left: 51px; padding-right: 0; width: calc(100% - 51px); max-width: calc(100% - 51px); line-height: 1.35; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  .icon-badge svg, .icon-badge .ingredient-symbol { width: 26px; height: 26px; }
+  .ingredient-card .card-edit { top: 8px; right: 9px; }
+  .ingredient-card .card-quantity { font-size: 29px; }
+  .library-grid .ingredient-card .card-content { grid-template-rows: 43px 48px 24px; }
+  .library-grid .library-price { margin: 0; }
+  .add-card { min-height: 158px; }
+}
+/* 材料分组与编辑：沿用卡片配色，分类和采购资料分层呈现。 */
+.summary{grid-template-columns:.9fr 1.4fr 1fr 1fr}.summary-item strong{margin:0}.summary-item.main-metric strong{margin:0}.summary-item em{font-size:13px;font-style:normal;font-weight:400}.metric-slash{color:#829485}.summary-item .metric-unit{font-size:14px}.flour-metric{gap:8px}.flour-metric svg{width:24px;height:24px}.costs-grid .card-quantity{font-size:29px;letter-spacing:-.6px}.costs-grid .cost-weight{font-size:14px;color:#667568;font-weight:400;letter-spacing:0}.costs-grid .ingredient-card{grid-template-columns:48px minmax(0,1fr);gap:13px}.costs-grid .ingredient-card .icon-badge{width:48px;height:48px}
+.category-filter,.category-options{display:flex;flex-wrap:wrap;gap:8px}.category-filter{margin-bottom:32px}.category-filter button,.category-options button{border:1px solid #d9e0d7;background:#fff;border-radius:10px;min-height:40px;padding:8px 14px;font-size:14px;transition:background-color 180ms,color 180ms,border-color 180ms}.category-filter button.selected,.category-options button.selected{color:var(--green);border-color:#7e9c80;background:#e8f0e5;font-weight:600}.category-filter small{margin-left:7px;opacity:.65;font-size:11px}.library-section{margin:0 0 30px}.group-heading{display:flex;gap:12px;align-items:center;margin-bottom:16px}.group-heading h2{font-size:20px}.group-heading>small{color:#778575;font-size:12px}.library-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.library-grid .ingredient-card{min-height:150px}.library-grid .ingredient-card .icon-badge{width:54px;height:54px}.library-grid .ingredient-card{grid-template-columns:54px minmax(0,1fr);gap:16px}.library-grid .library-price{font-size:24px}.library-grid .library-price small{font-size:12px}.pre-library{border-top:1px solid var(--line);margin-top:38px;padding-top:4px}.pre-library .section-title{margin-top:26px}.editor-heading{display:flex;align-items:center;gap:14px;margin-bottom:26px;padding-right:24px}.editor-symbol{width:52px;height:52px;background:#edf3e8;border-radius:15px;display:grid;place-items:center;color:var(--green);flex-shrink:0}.editor-heading h2{font-size:25px;margin:0 0 3px!important}.editor-heading p[id]{font-size:12px;margin:0!important}.form-section{margin-top:20px}.form-section:empty{display:none}.field-pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.stacked-field{gap:8px;font-size:14px}.stacked-field>input{height:46px;font-size:16px}.field-label{display:block;font-size:14px;margin:18px 0 8px}.category-options{gap:7px}.category-options button{font-size:13px;min-height:36px;padding:6px 12px}.compact-toggle{margin:14px 0;font-size:13px}.purchase-section{background:#f5f6f3;border:1px solid #e5e9e1;border-radius:16px;padding:18px}.purchase-section h3{font-size:15px;margin:0 0 15px}.unit-price{display:flex;justify-content:space-between;border-top:1px solid #dde4d8;margin-top:18px;padding-top:13px;font-size:13px;color:#66725e}.unit-price b{color:var(--green);font-size:18px}.subtle-help{font-size:12px;color:#77816f;margin-top:8px}.subtle-help summary{cursor:pointer}.material-form .dialog-actions{margin-top:24px}.material-form .editor-preview{font-size:14px}.composition-rows{display:grid;gap:12px;margin-top:24px}.composition-row{display:grid;grid-template-columns:minmax(0,1fr) 135px 35px;gap:12px;align-items:end}.composition-row>select{height:46px;min-width:0;border:1px solid #c5cfc5;border-radius:9px;background:#fff;padding:8px;font-size:15px}.composition-row .stacked-field{font-size:12px}.composition-row .delete-button{width:35px}.composition-total{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:18px 12px;background:#edf3e8;border-radius:14px;margin-top:16px}.composition-total>span{display:flex;flex-direction:column;gap:5px}.composition-total small{color:#697763;font-size:12px}.composition-total b{font-size:17px;color:var(--green)}.use-parts{margin-top:22px}.use-parts>div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.manager-toolbar{display:flex;gap:12px}.manager-toolbar .search-field{min-width:0;flex:1}.managed-recipes{display:grid;gap:12px;margin-top:20px}.managed-recipe{border:1px solid #dce3d7;border-radius:14px;padding:10px;display:flex;align-items:center;gap:6px}.managed-recipe.selected{background:#edf3e7;border-color:#a4b99a}.recipe-select{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;padding:5px}.recipe-select>span{display:flex;flex-direction:column;flex:1;min-width:0}.recipe-select b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recipe-select small{font-size:12px;color:#74816b}.recipe-actions{display:flex;gap:2px}.recipe-actions button{width:34px;height:40px;border-radius:8px;color:#65775b}.danger{background:#a33f32;border-color:#a33f32}.managed-recipes+.empty-state{padding:30px 0}.material-form .input-unit input{font-size:18px}
+@media(hover:hover){.recipe-actions button:hover{background:#dfe8d7}.category-filter button:hover,.category-options button:hover{border-color:#8ca580}}
+@media(max-width:900px){.summary{grid-template-columns:1fr 1fr}.library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.costs-grid .ingredient-card{display:block}.costs-grid .ingredient-card .icon-badge{position:absolute;top:18px;left:16px;width:42px;height:42px}.costs-grid .ingredient-card .card-name{margin-left:54px}.costs-grid .ingredient-card .card-quantity{font-size:26px}.costs-grid .ingredient-card .card-content{grid-template-rows:40px 46px 24px}.costs-grid .cost-weight{font-size:13px}}
+@media(max-width:650px){.summary .summary-item{gap:6px}.flour-metric{font-size:12px}.summary-item em{font-size:10px}.summary-item .metric-unit{font-size:12px}.flour-metric svg{width:18px;height:21px}.category-filter{gap:7px;margin-bottom:25px}.category-filter button{padding:7px 10px;font-size:12px;min-height:36px}.category-filter small{margin-left:4px}.library-grid .ingredient-card{display:block;min-height:158px;padding:17px 14px}.library-grid .ingredient-card .icon-badge{position:absolute;width:42px;height:42px}.library-grid .ingredient-card .card-name{font-size:14px}.library-grid .library-price{font-size:22px}.library-grid .library-price small{font-size:11px}.group-heading{margin-bottom:13px}.group-heading h2{font-size:18px}.costs-grid .ingredient-card .card-quantity{font-size:24px}.costs-grid .cost-weight{font-size:11px}.costs-grid .ingredient-card .card-name{margin-left:43px}.costs-grid .ingredient-card .icon-badge{left:13px;width:35px;height:35px}.costs-grid .ingredient-card .icon-badge svg,.costs-grid .ingredient-card .ingredient-symbol{width:24px;height:24px}.editor-heading{gap:10px}.editor-heading h2{font-size:21px}.editor-symbol{width:44px;height:44px}.editor-heading p[id]{font-size:11px}.field-pair{gap:12px}.purchase-section{padding:14px}.composition-row{grid-template-columns:minmax(0,1fr) 100px 28px;gap:7px}.composition-row .delete-button{width:28px}.composition-row>select{font-size:13px}.composition-total{grid-template-columns:1fr 1fr;gap:15px}.managed-recipe{align-items:stretch;flex-direction:column;padding:10px 12px}.recipe-actions{justify-content:flex-end;border-top:1px solid #dce3d7;padding-top:4px}.recipe-actions button{width:42px}.manager-toolbar .primary{padding:8px 12px}.dialog-actions{gap:10px}.dialog-actions .primary,.dialog-actions .secondary{min-width:0;flex:1;font-size:15px}.group-heading>small{font-size:11px}}
+
+/* 短提示处于模态层之下，避免遮住弹窗底部操作。 */
+.toast{z-index:19}
+/* 新评审批注：水滴百分比、清晰的原料总量与统一的分类卡片选择。 */
+.hydration-symbol{display:inline-flex;position:relative;width:36px;height:40px;align-items:center;justify-content:center;flex-shrink:0}.hydration-symbol>span{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:11px;font-weight:700;line-height:1;color:#31664d}.summary .flour-metric{gap:13px;font-size:24px;color:#234e38}.summary .metric-pair{display:inline-flex;align-items:center;gap:8px}.summary .metric-pair svg{width:30px;height:32px}.summary .metric-pair b{font-weight:650;font-variant-numeric:tabular-nums}.summary .metric-pair em{font-size:15px}.summary .metric-slash{font-size:20px;font-weight:400}.material-picker{margin-top:3px}.picker-controls{display:grid;gap:13px}.picker-controls>.search-field{width:100%;min-width:0}.picker-categories{margin:0 0 14px;gap:7px}.picker-categories button{font-size:13px;padding:6px 11px;min-height:36px}.picker-results{height:min(430px,42dvh);overflow-y:auto;overscroll-behavior:contain;padding:1px 8px 4px 1px;scrollbar-gutter:stable}.picker-group+.picker-group{margin-top:22px}.picker-group h3{font-size:15px;color:#586b56;font-weight:600;margin:0 0 12px}.picker-group .picker-grid{margin:0;gap:10px}.picker-grid button{position:relative;padding:12px 8px;min-width:0}.picker-grid button>span:not(.ingredient-symbol){font-size:14px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.picker-grid button>small{height:18px;display:flex;align-items:center;justify-content:center;gap:3px}.picker-grid button.is-selected{background:#eaf1e5;border-color:#a5b99b}.picker-grid button:disabled{opacity:.6}.picker-back{margin:-12px 0 15px}.composition-card{align-items:center;grid-template-columns:minmax(0,1fr) 125px 32px;border-radius:15px;border:1px solid #dce5d7;padding:13px;background:#f5f8f2;gap:12px}.composition-material{display:flex;align-items:center;gap:11px;text-align:left;min-width:0;padding:0}.composition-icon{width:43px;height:43px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;background:#e4eddd;color:var(--green)}.composition-material>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}.composition-material b{font-size:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.composition-material small{font-size:11px;color:#71806a}.composition-material>svg{color:#6c8063;flex-shrink:0}.composition-card .input-unit{height:44px}.composition-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:60px;border:1px dashed #a5b99b;border-radius:14px;background:#f6f9f3;color:var(--green);font-size:15px;margin-top:13px}.recipe-select>span>.recipe-facts{display:flex;gap:18px;margin:8px 0 3px;flex-wrap:wrap}.recipe-facts>span{display:inline-flex;gap:6px;align-items:center;color:var(--green)}.recipe-facts svg{flex-shrink:0}.recipe-facts strong{font-size:20px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}.recipe-facts em{font-size:12px;font-style:normal;font-weight:400}.managed-recipe{padding:15px 10px}.recipe-select>b{align-self:flex-start}.recipe-select>svg:first-child{align-self:flex-start;margin-top:2px}.recipe-select small{font-size:11px}.managed-recipes .recipe-select>span>b{font-size:18px}
+@media(max-width:1200px) and (min-width:901px){.summary .flour-metric{font-size:23px;gap:10px}.summary .metric-pair{gap:6px}.summary .metric-pair svg{width:29px;height:31px}}
+@media(max-width:650px){.summary .flour-metric{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding-left:13px;font-size:18px}.summary .metric-pair{gap:8px}.summary .metric-pair svg{width:24px;height:25px}.summary .metric-pair em{font-size:12px}.summary .metric-slash{display:none}.hydration-symbol{width:29px;height:34px}.summary-item.main-metric .hydration-symbol svg{width:29px;height:34px}.hydration-symbol>span{font-size:9px}.picker-categories button{font-size:12px;padding:6px 10px;min-height:34px}.picker-categories{gap:6px}.picker-group .picker-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.picker-grid button>span:not(.ingredient-symbol){font-size:12px}.picker-grid button{padding:11px 5px;min-height:95px}.picker-grid button>small{font-size:10px}.picker-grid button>.ingredient-symbol{width:26px;height:26px}.picker-results{padding-right:4px;height:min(380px,40dvh)}.picker-group h3{font-size:14px}.composition-card{grid-template-columns:minmax(0,1fr) 90px 25px;padding:11px 9px;gap:7px}.composition-material{gap:7px}.composition-icon{width:30px;height:35px;border-radius:9px}.composition-icon svg,.composition-icon .ingredient-symbol{width:23px;height:23px}.composition-material b{font-size:13px}.composition-material>svg{display:none}.composition-card .input-unit input{font-size:17px;padding-left:8px}.composition-card .input-unit>span{font-size:13px;padding-right:7px}.composition-card .delete-button{width:25px}.recipe-facts strong{font-size:21px}.managed-recipes .recipe-select>span>b{font-size:18px}}
+@media(hover:hover){.composition-add:hover{background:#eaf2e4}.composition-material:hover b{color:var(--green);text-decoration:underline}}
+.pending-quantity{font-size:23px;color:#82917d;font-weight:500;letter-spacing:0}
+@media(max-width:650px){.pending-quantity{font-size:21px}}
+/* 配方使用只读采购参考；价格输入仅保留在原料库。 */
+.price-reference{margin-top:22px;padding:16px 18px;border:1px solid #e0e7db;border-radius:14px;background:#f5f7f2;display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center}.price-reference-label{font-size:13px;color:#6a7864}.price-reference>strong{font-size:22px;color:#315d42;grid-row:1 / 3;grid-column:2;text-align:right}.price-reference>strong>small{font-size:13px;font-weight:400;color:#697a61}.price-reference-unit{font-size:12px;color:#7a8674}.picker-group .picker-grid button{display:grid;grid-template-rows:30px 23px 22px;justify-items:center;align-items:center;align-content:center;row-gap:8px;min-height:121px}.picker-group .picker-grid button>.picker-status{height:22px;width:22px;display:grid;place-items:center;color:#2c8050}.picker-grid button>.picker-status svg{color:#2c8050}.picker-grid button>span:not(.ingredient-symbol):not(.picker-status){line-height:23px}.picker-grid button>.ingredient-symbol{align-self:center}
+@media(max-width:650px){.picker-group .picker-grid button{grid-template-rows:27px 21px 20px;row-gap:6px;min-height:110px}.price-reference{padding:14px;gap:5px 10px}.price-reference>strong{font-size:20px}.price-reference>strong>small{font-size:11px}}
+.picker-grid button:disabled{opacity:1;cursor:default}.picker-grid button:disabled>.ingredient-symbol,.picker-grid button:disabled>svg,.picker-grid button:disabled>span:not(.picker-status){opacity:.65}
+.material-form .field-pair:has(>.stacked-field:only-child){grid-template-columns:1fr}

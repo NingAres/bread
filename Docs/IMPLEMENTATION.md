@@ -1,0 +1,96 @@
+# 麦间正式实现
+
+更新：2026-12-06；项目 ID：bread。用户已授权正式实现、Neon，以及 Cloudflare 发布至 `bread.betterclipboard.top` 和建立 GitHub 公有仓库。
+
+## 正式发布
+
+网站：https://bread.betterclipboard.top；公有源码：https://github.com/NingAres/bread。
+
+Cloudflare Workers 的 `bread` 服务同时提供静态资源与同源 `/api`；域名通过 Worker Custom Domain 绑定并提供 HTTPS。`Cloud/worker.mjs` 复用已有 API、Neon 驱动、JWT 验证与抽出的 `Cloud/auth.mjs`，Node 本机入口继续可用。Worker 在处理前限制 API 请求体为 1 MiB，静态资源保持内容哈希缓存，首页和 Service Worker 使用重新验证策略。
+
+生产使用 Neon `br-crimson-credit-binxde7x`（production）、数据库 `bread`，已应用现有 `001_workspace.sql` 并启用独立 Managed Auth；可信域名为正式 HTTPS 地址。`bread-production` 在前后端一致，与本机 development 的账户、工作区和发件箱隔离。不迁移开发账户、合成资料或浏览器本机资料。生产连接和 Auth 地址通过 Worker Secrets 注入；开发 `.env.local` 保持原值，生产本机配置 `.env.production.local` 被 Git 忽略。
+
+`npm run deploy` 按生产环境构建后执行固定版本 Wrangler，未新增应用依赖。GitHub Actions 在 main 推送和 PR 时运行26项测试与生产构建；部署仍通过命令执行。公有源码不含 `.context/`、环境文件、QA 凭据、Build 缓存或历史 Prototype 仓库。
+
+生产邮箱密码注册/登录、JWT、配方读写与冲突接口已在正式域名验证。邮件仍使用 Neon 共享服务，未配置付费 SMTP，未验证真实邮箱投递、真实手机或完整一天配额消费。线上浏览器验收见 ACCEPTANCE.md 最新发布节。
+
+## 文件与运行
+
+| 位置 | 内容 |
+| --- | --- |
+| src/ | 正式 React 界面和业务代码 |
+| src/domain/ | 数据校验、三方合并、Excel 资料、计算规则及测试 |
+| src/data/ | IndexedDB、同步发件箱、账户生命周期与备份 |
+| Cloud/ | Node 服务、Neon 驱动、认证代理、API、迁移及测试 |
+| Assets/public/ | 正式图标和许可证，复制自原型 |
+| Docs/ | 决定、来源、实施、验收和协作记录 |
+| Prototype/ | 历史评审参考，保持独立 |
+| Build/Debug/web/ | 可再生构建与离线页面壳 |
+| Build/Cache/、Build/Intermediate/ | 忽略的工具缓存、合成测试凭据与截图；不发布 |
+| Release/ | 尚无发布产物 |
+
+根 package.json/锁文件、tsconfig.json、vite.config.ts、index.html 是框架入口。`.env.local` 为忽略的本机配置，`.env.example` 只含占位值。未新增 Agent 规则文件。
+
+复用 React/TypeScript/Vite、Radix Dialog 和 Tabler；云端采用 Neon 官方 serverless 驱动、Managed Auth SDK 及 jose。未引入 ORM、付费邮件或实时网关。fake-indexeddb 仅用于测试。
+
+原料编辑提供32种预设图标，按四组折叠选择，仍使用现有Tabler和本地食材SVG。选择保存在已有Ingredient.icon字段；原料库的图标为同一原料的显示来源，配方卡片与预食谱组成随其更新，不影响分类、含水率和成本。默认源资料补齐奶酪、肉类、瓶装油、瓜果等图形；不覆盖用户已有选择。右上角读取服务会话的头像/昵称，无头像时显示首字或默认用户图形。
+
+## Neon 环境
+
+| 项目 | 已核实配置 |
+| --- | --- |
+| 连接 | Neon（用户明确选择） |
+| 组织 | org-orange-truth-13142297 |
+| 项目 | bread / rough-river-59434993 |
+| 区域 / Postgres | aws-ap-southeast-1 / 17 |
+| 默认/生产分支 | production / br-crimson-credit-binxde7x；业务迁移、独立 Auth 与 Cloudflare 发布已完成 |
+| 本次开发分支 | development / br-plain-moon-bi5ftc1p |
+| 数据库 / 环境标识 | bread / bread-development |
+| 身份 | 开发分支的 Neon Managed Better Auth |
+| 业务表 | bread.workspaces：账户快照；bread.operations：幂等回执与冲突提交 |
+| Compute | min=max 0.25 CU，使用平台默认空闲暂停设置；未改套餐 |
+
+测试使用 example.invalid 合成账户，不使用用户真实配方或邮箱。数据库连接仅在服务端配置中，不进入浏览器构建或备份。前后端环境标识必须一致。
+
+## API 与身份
+
+同源 `/api/auth/*` 仅代理本应用使用的注册、登录、会话、退出和邮箱密码恢复方法。保留 HttpOnly，移除上游域与跨站 Partitioned 属性；HTTP 仅用于本机回环地址，生产须 HTTPS。不携带 Cookie 跟随任意重定向。
+
+浏览器用 Neon SDK 取得 JWT。业务服务通过本分支 JWKS 验证 EdDSA 签名、issuer、audience、sub、iat、exp；owner 取验证后的 sub，不接受客户端指定身份。ALLOWED_EMAILS 可限制个人邮箱。已签发 JWT 按 Neon 的短时有效期处理，不承诺退出后即时撤销已签发令牌。
+
+| 接口 | 行为 |
+| --- | --- |
+| GET /api/config | 环境标识、协议版本、配置状态；无凭据 |
+| GET /api/session | 验证业务身份，返回 owner/email/environment/protocol |
+| GET /api/workspace | 当前账户 {revision,workspace,environment}；新账户 workspace 为 null |
+| PUT /api/workspace | JSON {protocol:1,operationId:UUID,baseRevision,workspace}；单次最大 1 MiB |
+
+业务接口要求 Bearer 和 X-Maijian-Environment；写入另检查 APP_ORIGIN。未登录/过期返回401，账户/来源不允许403，非法数据400，环境或版本冲突409，服务异常503。错误不泄露连接、SQL 或令牌，本机修改保留。
+
+数据库函数在单一事务中锁定账户行、比较版本、保存快照与回执。同一操作重试返回原回执；同编号不同内容拒绝。旧版本提交返回冲突快照，不覆盖云端。SQL 参数化，bread schema/表/函数撤销 PUBLIC 权限。
+
+## 本机与同步
+
+IndexedDB 按环境＋账户隔离，在单一事务保存 workspace、base/revision、dirty、pending、conflicts 与恢复记录。提交完成才提示本机成功，存储失败保留原数据。账户缓存隔离不等同于设备加密。
+
+待发送操作有固定 UUID、基线与快照，超时或重启后原样重试；上传期间的新编辑不会被旧确认覆盖。多页签读改写由 IndexedDB 事务串行化，BroadcastChannel 通知刷新。
+
+云端采用带版本的完整工作区快照，适合当前小型个人配方库。三方合并按配方/原料/预食谱的稳定编号识别独立修改；同项并发或删改冲突保留双方，配方可另存为两个编号。删除由基线差异表达，下载到空配方库不会重新插入示例。使用次数按最大已知值合并，仅用于排序。
+
+保存后800ms合并同步；已登录、在线且可见时，每次同步完成后等待30分钟再做空闲检查，回到前台/恢复网络时重试，另有手动入口。用户于2026-12-05确认通常单设备使用，以跨设备取用数据为主，不要求多端同时实时协作。错误重试仍逐步退避、最长60秒，隐藏页暂停轮询。后台和进程关闭后不保证继续运行。
+
+首次登录可明确勾选导入本机配方；已有账户与本机同编号记录不一致时进入冲突选择。账户切换需验证服务身份并打开独立空间；旧空间的同步不能使用新账户令牌上传。退出回到访客空间，账户缓存保留供后续恢复。
+
+备份有版本与 SHA-256 校验，包含业务数据、冲突与恢复历史，不含凭据。导入先校验/预览，确认后恢复业务内容并留存当前版本；旧账户身份和操作编号不作为当前发件箱重放。恢复历史目前不自动删减。
+
+## Excel 来源
+
+excel-library.ts 按 excel-source.json 的成本库逐行导入，并补齐含水量页参考原料。未照搬错误的手填总面粉量或糖价引用。种根据实际组成计算，不根据旧表名称的百分数猜配方。
+
+正式初始化使用原表采购资料替代原型示例价。通用黄油没有已选品牌，保留缺价；具体品牌保留源价。烤肠33g/46.8元规格待核实，暂不计为已确认价格。默认资料仅用于首次初始化，不覆盖已有库。旧原型数据不会在启动时自动导入或覆盖。
+
+## 费用与发布边界
+
+未新增常驻网关或 Realtime。空闲轮询已由60秒放宽至30分钟，理想空闲情况下由每小时60轮降为2轮；编辑、前台恢复、认证和失败重试仍会产生请求。原先基于每分钟访问、计算持续活跃的费用估算不再作为当前方案估算，尚无完整一天的消费测量。实际配额和计费以 Neon 控制台为准，不承诺长期零费用。回执和恢复记录会增长，需按实际量评估保留策略。
+
+已发布正式域名并完成 production 迁移与独立 Auth 接入。当前保留现有邮箱密码开放注册与逐账户隔离，没有擅自指定个人邮箱允许名单。真实手机、真实邮件投递、生产备份恢复演练和长期配额仍待验收；未自动启用付费 SMTP、扩大 Compute、改动其他项目或发布原型。

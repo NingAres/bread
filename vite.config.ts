@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react(), {
     name: 'maijian-offline-shell',
     generateBundle(_, bundle) {
-      const paths = ['/', '/index.html', ...Object.keys(bundle).map(name => `/${name}`), '/icons/food/butter-outline-regular.svg', '/icons/food/salt-outline-regular.svg', '/icons/food/sugar-outline-regular.svg'];
+      const paths = ['/', '/index.html', ...Object.keys(bundle).map(name => `/${name}`), '/icons/bread.svg', '/icons/food/butter-outline-regular.svg', '/icons/food/salt-outline-regular.svg', '/icons/food/sugar-outline-regular.svg'];
       const cache = `maijian-shell-${Date.now()}`;
       // Cloudflare canonicalizes /index.html to /. Cache fallback must use the non-redirected root response.
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const CACHE=${JSON.stringify(cache)};const PATHS=${JSON.stringify(paths)};

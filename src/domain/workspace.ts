@@ -1,8 +1,10 @@
 import type { Ingredient, PreRecipe, UsageCounts } from '../model.ts';
 import { categories, initialIngredients, initialPreRecipes, initialUsage } from '../model.ts';
 import { initialLibrary } from './excel-library.ts';
+import { validateProcess } from './recipe-process.ts';
+import type { RecipeProcess } from './recipe-process.ts';
 
-export type Recipe = { id: string; name: string; items: Ingredient[]; loaves: number; target: number };
+export type Recipe = { id: string; name: string; items: Ingredient[]; loaves: number; target: number; process?: RecipeProcess };
 export type Workspace = { schema: 1; sourceLibraryVersion?: 1; recipes: Recipe[]; library: Ingredient[]; preRecipes: PreRecipe[]; usage: UsageCounts };
 export const emptyWorkspace = (): Workspace => ({ schema: 1, sourceLibraryVersion: 1, recipes: [], library: [], preRecipes: [], usage: {} });
 
@@ -66,6 +68,7 @@ export function validateWorkspace(value: unknown): Workspace {
     object(r); text(r.id, '配方编号'); text(r.name, '配方名称', 80); numeric(r.loaves, '制作数量', 1, 1e6); assert(Number.isInteger(r.loaves), '制作数量应为整数'); numeric(r.target, '目标含水率', 0, 200); list(r.items, '配方原料', 200);
     for (const i of r.items) { ingredient(i); if (i.preRecipeId) assert(pres.some(p => p.id === i.preRecipeId), '配方引用的预食谱不存在'); }
     unique(r.items as Ingredient[]);
+    if (r.process!==undefined) validateProcess(r.process);
   }
   unique(value.recipes as Recipe[]);
   assert(Object.keys(value.usage).length <= 1000, '使用记录超限');

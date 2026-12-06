@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApi, createIdentityVerifier } from './api.mjs';
 import { initialWorkspace } from '../src/domain/workspace.ts';
+import { emptyProcess } from '../src/domain/recipe-process.ts';
 import { generateKeyPair, SignJWT, jwtVerify } from 'jose';
 
 const origin = 'https://maijian.test';
@@ -37,4 +38,20 @@ test('cross-origin writes, invalid numbers and foreign environment are denied', 
 test('configured email allowlist rejects other authenticated accounts', async () => {
   const restricted = createIdentityVerifier({ verify: (jwt, options) => jwtVerify(jwt, keys.publicKey, options), issuer: origin, audience: origin, allowedEmails: ['owner@example.invalid'] });
   await assert.rejects(restricted(request(null).headers), { status: 403 });
+});
+
+test('制作流程经过真实API边界保留，非法时长和炉温在写数据库前被拒绝', async () => {
+  let saved = null;
+  const processApi = createApi({ authenticate: verify, environment: 'test', authUrl: '/api/auth', origin, database: {
+    async save(_owner, _revision, _operationId, workspace) { saved = workspace; return { status: 'applied', revision: 1 }; },
+  } });
+  const workspace = initialWorkspace(); workspace.recipes[0].process = emptyProcess();
+  workspace.recipes[0].process.baking = { text: '上180下190烤18分钟', minutes: 18, upperTemp: 180, lowerTemp: 190, temperature: null };
+  const body = { protocol: 1, operationId: crypto.randomUUID(), baseRevision: 0, workspace };
+  assert.equal((await processApi(request(body))).status, 200);
+  assert.deepEqual(saved.recipes[0].process, workspace.recipes[0].process);
+  saved = null; workspace.recipes[0].process.baking.minutes = -18;
+  assert.equal((await processApi(request(body))).status, 400); assert.equal(saved, null);
+  workspace.recipes[0].process.baking.minutes = 18; workspace.recipes[0].process.baking.upperTemp = 1000;
+  assert.equal((await processApi(request(body))).status, 400); assert.equal(saved, null);
 });

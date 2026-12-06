@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { IconBread, IconPaperBag, IconCoins, IconBowl, IconPencil, IconCloud, IconPlus, IconX, IconChevronDown, IconSearch, IconTrash, IconAlertCircle, IconAdjustmentsHorizontal, IconUser, IconCheck, IconRefresh, IconDroplet } from '@tabler/icons-react';
-import { calculate, ingredientCost, money, number, split, templates, preRecipeUse, resolveItems, knownCost, newRecipeIngredients, coreMaterials, coreLabels } from './model';
+import { calculate, ingredientCost, money, number, split, templates, preRecipeUse, resolveItems, knownCost, newRecipeIngredients, removeRecipeIngredient, withCoreIngredients, coreMaterials, coreLabels } from './model';
 import type { Ingredient, PreRecipe } from './model';
 import { Symbol } from './Symbol';
 import { IngredientPicker } from './IngredientPicker';
@@ -16,7 +16,7 @@ import { BatchEditor, TargetEditor, Converters } from './RecipeTools';
 import { waterGap } from './domain/recipe-tools';
 import type { Recipe } from './domain/workspace';
 export type { Recipe } from './domain/workspace';
-type Modal = {type:'core';item:Ingredient} | { type: 'preRecipe'; pre: PreRecipe } | { type: 'preUse'; item: Ingredient; isNew?: boolean } | { type: 'ingredient'; item: Ingredient; origin: 'recipe' | 'library'; isNew?: boolean } | { type: 'add' | 'recipes' | 'batch' | 'target' | 'sync' | 'conflict' | 'settings' } | null;
+type Modal = {type:'core';item:Ingredient} | { type: 'preRecipe'; pre: PreRecipe } | { type: 'preUse'; item: Ingredient; isNew?: boolean } | { type: 'ingredient'; item: Ingredient; origin: 'recipe' | 'library'; isNew?: boolean; returnTo?: {item:Ingredient;isNew?:boolean;tab:number} } | { type: 'add' | 'recipes' | 'batch' | 'target' | 'sync' | 'conflict' | 'settings' } | null;
 const tabs = ['含水量', '成本计算', '原料库', '换算工具'];
 
 /** 正式工作区：原型交互保留，业务状态通过 IndexedDB 与 Neon 同步。 */
@@ -34,7 +34,7 @@ export default function App() {
   const dialogContent = useRef<HTMLDivElement | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const storedRecipe = recipes.find(r => r.id === activeId);
-  const recipe: Recipe = storedRecipe ? { ...storedRecipe, items: resolveItems(storedRecipe.items, library, preRecipes) } : {id:'',name:'尚无配方',items:[],loaves:1,target:72};
+  const recipe: Recipe = storedRecipe ? { ...storedRecipe, items: resolveItems(withCoreIngredients(storedRecipe.items), library, preRecipes) } : {id:'',name:'尚无配方',items:[],loaves:1,target:72};
   const result = calculate(recipe.items);
   const gap = result.flour * recipe.target / 100 - result.water;
   const waterItems = recipe.items.filter(i => split(i).water > 0);
@@ -43,6 +43,7 @@ export default function App() {
   const avatar = cloud.avatarUrl?.startsWith('https://') ? cloud.avatarUrl : null;
   useEffect(() => { if (!recipes.some(r => r.id === activeId)) setActiveId(recipes[0]?.id ?? ''); }, [recipes, activeId]);
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
+  useEffect(() => { if (requestedModal) dialogContent.current?.querySelector<HTMLElement>('form input, .material-picker input')?.focus({preventScroll:true}); }, [modal]);
 
   /** 关闭时保留内容直到透明度过渡结束；关闭无可见动画时直接卸载。 */
   useEffect(() => {
@@ -71,7 +72,21 @@ export default function App() {
       toastTimer.current = setTimeout(() => setToast(''), 2800);
     }).catch(() => {});
   }
-  function edit(item: Ingredient, origin: 'recipe' | 'library' = 'recipe') { open(item.coreSlot ? {type:'core',item} : item.kind === 'preRecipe' ? {type:'preUse',item} : { type: 'ingredient', item, origin }); }
+  function edit(item: Ingredient, origin: 'recipe' | 'library' = 'recipe') { open(origin==='recipe'&&item.coreSlot&&item.weight===0 ? {type:'core',item} : item.kind === 'preRecipe' ? {type:'preUse',item} : { type: 'ingredient', item, origin }); }
+  /** 定位实际库记录；保留尚未提交的配方草稿，补价后可继续填写用量。 */
+  function editPurchase(draft: Ingredient) {
+    if (modal?.type !== 'ingredient') return;
+    const material = library.find(item=>item.id===draft.id);
+    if (!material) return;
+    setTab(2); setSearch(material.name);
+    setModal({type:'ingredient',origin:'library',item:material,returnTo:{item:draft,isNew:modal.isNew,tab}});
+  }
+  function returnFromPurchase(material?: Ingredient) {
+    if (modal?.type!=='ingredient'||!modal.returnTo) {setModal(null);return;}
+    const previous=modal.returnTo;
+    setTab(previous.tab);
+    setModal({type:'ingredient',origin:'recipe',isNew:previous.isNew,item:material?{...previous.item,name:material.name,icon:material.icon,packageGrams:material.packageGrams,packagePrice:material.packagePrice}:previous.item});
+  }
   /** 仅成功加入原料后累计频率，取消、调整用量或复制配方不增加次数。 */
   function recordUsage(ids: string[]) {
     setUsage(prev=>{const next={...prev};for(const id of ids)next[id]=(next[id]??0)+1;return next;});
@@ -88,7 +103,8 @@ export default function App() {
       setLibrary(prev => prev.some(i => i.id === item.id) ? prev.map(i => i.id === item.id ? item : i) : [...prev, item]);
       setRecipes(prev => prev.map(r => ({ ...r, items: r.items.map(i => i.id === item.id ? { ...item, weight: i.weight, coreSlot: i.coreSlot } : i) })));
     }
-    setModal(null); notice('已更新');
+    if (origin==='library'&&modal?.type==='ingredient'&&modal.returnTo) returnFromPurchase(item); else setModal(null);
+    notice('已更新');
   }
   /** 将份量/面粉缩放系数一次应用到全部原料，保持配方比例。 */
   function scale(factor: number, loaves: number) {
@@ -161,7 +177,7 @@ export default function App() {
     <Dialog.Root open={requestedModal !== null} onOpenChange={isOpen => { if (!isOpen) setModal(null); }}>
       {modal ? <Dialog.Portal forceMount><Dialog.Overlay forceMount className="dialog-overlay"/><Dialog.Content forceMount ref={dialogContent} className={`dialog-content ${modal?.type === 'add' || modal?.type === 'recipes' || modal?.type === 'preRecipe' || modal?.type === 'core' ? 'wide' : ''}`} onTransitionEnd={e => { if (e.target === e.currentTarget && e.propertyName === 'opacity' && !requestedModal) setRenderedModal(null); }} onCloseAutoFocus={e => { e.preventDefault(); if (opener.current?.isConnected) opener.current.focus(); }}>
         <Dialog.Close className="close-button" aria-label="关闭弹窗"><IconX size={25}/></Dialog.Close>
-        {modal?.type === 'ingredient' ? <IngredientEditor key={`${modal.origin}-${modal.item.id}`} item={modal.item} origin={modal.origin} isNew={modal.isNew} onSave={saveItem} onCancel={() => setModal(null)} onDelete={() => { update({ items: recipe.items.filter(i => i.id !== modal.item.id) }); setModal(null); notice('已移除原料'); }}/> : null}
+        {modal?.type === 'ingredient' ? <IngredientEditor key={`${modal.origin}-${modal.item.id}`} item={modal.item} origin={modal.origin} isNew={modal.isNew} onSave={saveItem} onCancel={()=>returnFromPurchase()} onEditPurchase={modal.origin==='recipe'&&library.some(i=>i.id===modal.item.id)?editPurchase:undefined} onChooseMaterial={modal.origin==='recipe'&&modal.item.coreSlot?draft=>setModal({type:'core',item:draft}):undefined} onDelete={() => { update({ items: removeRecipeIngredient(recipe.items,modal.item) }); setModal(null); notice(modal.item.coreSlot?'已恢复待填写':'已移除原料'); }}/> : null}
         {modal?.type === 'core' && modal.item.coreSlot ? <><Dialog.Title>选择{coreLabels[modal.item.coreSlot]}</Dialog.Title><Dialog.Description>选择材料后填写用量。</Dialog.Description><IngredientPicker key={modal.item.coreSlot} library={coreMaterials(modal.item.coreSlot,library)} usage={usage} selectedIds={recipe.items.map(i=>i.id)} disabledIds={recipe.items.filter(i=>i.coreSlot!==modal.item.coreSlot).map(i=>i.id)} onSelect={item=>setModal({type:'ingredient',origin:'recipe',item:{...item,coreSlot:modal.item.coreSlot,weight:modal.item.weight}})}/></> : null}
         {modal?.type === 'add' ? <><Dialog.Title>添加原料</Dialog.Title><Dialog.Description>按分类选择材料，再填写用量。</Dialog.Description><IngredientPicker library={library} usage={usage} selectedIds={recipe.items.map(i=>i.id)} preRecipes={preRecipes} onSelect={i=>{const exists=recipe.items.find(r=>r.id===i.id);setModal({type:'ingredient',item:exists??{...i,weight:i.weight||0},origin:'recipe',isNew:!exists});}} onPreSelect={pre=>{const exists=recipe.items.find(i=>i.preRecipeId===pre.id);setModal({type:'preUse',item:exists??preRecipeUse(pre,library),isNew:!exists});}}/><button className="text-button" onClick={()=>setModal({type:'ingredient',item:newIngredient(),origin:'recipe',isNew:true})}><IconPlus size={20}/>自定义原料</button></> : null}
         {modal?.type === 'batch' ? <BatchEditor recipe={recipe} onSave={scale} onCancel={() => setModal(null)}/> : null}
@@ -181,9 +197,10 @@ function newIngredient(): Ingredient { return { id: crypto.randomUUID(), addedAt
 
 /** 卡片只显示数据，整张按钮均可打开弹窗。 */
 function IngredientCard({ item: i, onClick, costMode = false }: { item: Ingredient; onClick: () => void; costMode?: boolean }) {
-  const water = split(i).water, cost = ingredientCost(i);
-  return <button className={`ingredient-card ${i.kind === 'flour' || i.kind === 'liquid' || i.kind === 'preRecipe' ? 'green' : 'peach'}`} onClick={onClick} aria-label={`编辑${i.name}`}>
-    <span className="icon-badge"><Symbol name={i.icon}/></span><span className="card-content"><span className="card-name">{i.name}</span><strong className="card-quantity">{costMode ? <>{cost === null ? '待补价' : money(cost)}<small className="cost-weight"> / {number(i.weight)} g</small></> : i.coreSlot&&i.weight===0 ? <span className="pending-quantity">待填写</span> : <>{number(i.weight)}<small> g</small></>}</strong><span className="card-caption">{costMode ? i.kind === 'preRecipe' ? '按组成原料计价' : i.packagePrice === null ? '待补采购价' : `${money(i.packagePrice)} / ${number(i.packageGrams ?? 0)} g` : i.coreSlot&&i.weight===0 ? `选择${coreLabels[i.coreSlot]}与用量` : i.kind === 'flour' ? '面粉基数' : water > 0 ? `带水 ${number(water)} g` : '不计水'}</span></span><IconPencil className="card-edit" size={23} aria-hidden="true"/>
+  const water = split(i).water, cost = ingredientCost(i), pending = Boolean(i.coreSlot && i.weight===0);
+  const name = pending && i.coreSlot ? coreLabels[i.coreSlot] : i.name;
+  return <button className={`ingredient-card ${pending?'pending-card':i.kind === 'flour' || i.kind === 'liquid' || i.kind === 'preRecipe' ? 'green' : 'peach'}`} onClick={onClick} aria-label={pending?`填写${name}`:`编辑${name}`}>
+    <span className="icon-badge"><Symbol name={i.icon}/></span><span className="card-content"><span className="card-name">{name}</span><strong className="card-quantity">{pending?<span className="pending-quantity">待填写</span>:costMode ? <>{cost === null ? '待补价' : money(cost)}<small className="cost-weight"> / {number(i.weight)} g</small></> : <>{number(i.weight)}<small> g</small></>}</strong><span className="card-caption">{pending?`选择${name}与用量`:costMode ? i.kind === 'preRecipe' ? '按组成原料计价' : i.packagePrice === null || i.packageGrams === null ? '待补采购价' : `${money(i.packagePrice)} / ${number(i.packageGrams)} g` : i.kind === 'flour' ? '面粉基数' : water > 0 ? `带水 ${number(water)} g` : '不计水'}</span></span>{pending?<IconPlus className="card-edit" size={23} aria-hidden="true"/>:<IconPencil className="card-edit" size={23} aria-hidden="true"/>}
   </button>;
 }
 function SectionTitle({ title, action }: { title: ReactNode; action?: ReactNode }) { return <div className="section-title"><h2>{title}</h2>{action}</div>; }

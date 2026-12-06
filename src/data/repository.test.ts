@@ -7,6 +7,7 @@ import { initialWorkspace } from '../domain/workspace.ts';
 import { createBackup, readBackup } from './backup.ts';
 import type { SyncApi, SaveResult } from './sync.ts';
 import type { Remote } from './repository.ts';
+import { legacyInitialLibrary, initialLibrary } from '../domain/excel-library.ts';
 
 function server(): SyncApi & { snapshot: Remote; receipts: Map<string, SaveResult>; loseResponse: boolean } {
   return {
@@ -23,6 +24,35 @@ function server(): SyncApi & { snapshot: Remote; receipts: Map<string, SaveResul
     },
   };
 }
+
+test('旧云资料补导与清理后同步，重启和第二设备不复活旧预置项或丢失升级前副本', async () => {
+  const legacy = initialWorkspace(); delete legacy.sourceLibraryVersion; legacy.library = legacyInitialLibrary();
+  const api = server(); api.snapshot = {revision:4,workspace:legacy};
+  const factory = new IDBFactory();
+  const repository = new Repository(factory); await repository.open('dev:alice',{schema:1,recipes:[],library:[],preRecipes:[],usage:{}});
+  await new SyncEngine(repository,api).synchronize();
+  assert.deepEqual(api.snapshot.workspace!.library,initialLibrary());
+  assert.equal(repository.getSnapshot()!.conflicts.length,0);
+  assert.ok(repository.getSnapshot()!.archives.some(archive=>archive.workspace.library.some(item=>item.id==='salted-butter')));
+  await repository.edit(w=>{w.library=w.library.filter(item=>item.id!=='excel-cost-12');return w;});
+  await new SyncEngine(repository,api).synchronize();
+  repository.close();
+  const reopened = new Repository(factory); await reopened.open('dev:alice'); await new SyncEngine(reopened,api).synchronize();
+  assert.equal(reopened.getSnapshot()!.workspace.library.some(item=>item.id==='excel-cost-12'),false);
+  const second = new Repository(new IDBFactory()); await second.open('dev:alice',{schema:1,recipes:[],library:[],preRecipes:[],usage:{}}); await new SyncEngine(second,api).synchronize();
+  assert.deepEqual(second.getSnapshot()!.workspace.library,reopened.getSnapshot()!.workspace.library);
+});
+
+test('本地旧库打开时升级并保留恢复记录，未确认的待发送内容不被修改', async () => {
+  const legacy = initialWorkspace(); delete legacy.sourceLibraryVersion; legacy.library = legacyInitialLibrary();
+  const factory = new IDBFactory(); const repository = new Repository(factory); await repository.open('dev:alice');
+  await repository.change(e=>({...e,workspace:legacy,dirty:true})); await repository.prepare();
+  const pending = structuredClone(repository.getSnapshot()!.pending);
+  repository.close(); const reopened = new Repository(factory); await reopened.open('dev:alice');
+  assert.deepEqual(reopened.getSnapshot()!.pending,pending);
+  assert.deepEqual(reopened.getSnapshot()!.workspace.library,initialLibrary());
+  assert.ok(reopened.getSnapshot()!.archives.some(archive=>archive.reason==='Excel 原料资料升级前'));
+});
 
 test('restart retains business data and identical unacknowledged operation', async () => {
   const factory = new IDBFactory(); const repository = new Repository(factory);

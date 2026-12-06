@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calculate, coreMaterials, initialIngredients, initialPreRecipes, ingredientCost, knownCost, newRecipeIngredients, preRecipeUse, resolveItems, sortIngredients, templates } from '../model.ts';
+import { calculate, coreMaterials, initialIngredients, initialPreRecipes, ingredientCost, knownCost, newRecipeIngredients, removeRecipeIngredient, withCoreIngredients, preRecipeUse, resolveItems, sortIngredients, templates } from '../model.ts';
 import { batchPlan, equivalentLiquid, requiredLiquid, waterGap } from './recipe-tools.ts';
 
 const near = (actual: number | null, expected: number) => assert.ok(actual !== null && Math.abs(actual - expected) < 1e-8, `${actual} ≠ ${expected}`);
@@ -94,11 +94,37 @@ test('黄油和鲜酵母默认不计水，开启后按含水率计入', () => {
 test('新配方六项顺序固定、用量待填，分类筛选和排序不污染源数组', () => {
   const core = newRecipeIngredients(templates);
   assert.deepEqual(core.map(i => i.coreSlot), ['flour', 'liquid', 'sugar', 'butter', 'salt', 'yeast']);
-  assert.deepEqual(core.map(i => i.id), ['flour', 'water', 'sugar', 'butter', 'salt', 'yeast']);
+  assert.deepEqual(core.map(i => i.name), ['面粉', '液体', '糖', '黄油', '盐', '酵母']);
+  assert.ok(core.every(i => i.id.startsWith('core-') && i.packagePrice === null));
   assert.ok(core.every(i => i.weight === 0));
   assert.ok(coreMaterials('flour', templates).every(i => i.kind === 'flour'));
   assert.deepEqual(coreMaterials('salt', templates).map(i => i.id), ['salt']);
   const source = [{ ...material('flour'), id: 'old', addedAt: 10 }, { ...material('flour'), id: 'new', addedAt: 20 }, { ...material('flour'), id: 'frequent', addedAt: 1 }];
   assert.deepEqual(sortIngredients(source, { frequent: 3 }).map(i => i.id), ['frequent', 'new', 'old']);
   assert.deepEqual(source.map(i => i.id), ['old', 'new', 'frequent']);
+});
+
+test('删除六项基础原料逐项原位恢复占位卡，额外原料直接移除', () => {
+  const empty = newRecipeIngredients([]);
+  const ids = ['flour','milk','sugar','butter','salt','yeast'];
+  const filled = empty.map((slot,index)=>({...material(ids[index]),coreSlot:slot.coreSlot,weight:30}));
+  const extra = {...material('egg'),weight:20};
+  for (let index=0;index<6;index++) {
+    const result = removeRecipeIngredient([...filled,extra],filled[index]);
+    assert.equal(result.length,7);
+    assert.deepEqual(result[index],empty[index]);
+    assert.ok(result.filter((_,k)=>k!==index).every(item=>item.weight>0));
+  }
+  assert.deepEqual(removeRecipeIngredient([...filled,extra],extra),filled);
+});
+
+test('旧配方补齐六项位置，保留已填写重量；删除既有面粉后刷新仍为待填写', () => {
+  const old = initialIngredients();
+  const normalized = withCoreIngredients(old);
+  assert.deepEqual(normalized.slice(0,6).map(item=>item.coreSlot),['flour','liquid','sugar','butter','salt','yeast']);
+  near(calculate(normalized).cost,calculate(old).cost);
+  const deleted = removeRecipeIngredient(normalized,normalized[0]);
+  assert.equal(withCoreIngredients(deleted)[0].name,'面粉');
+  assert.equal(withCoreIngredients(deleted)[0].weight,0);
+  assert.equal(withCoreIngredients([]).length,6);
 });

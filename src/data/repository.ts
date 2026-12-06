@@ -2,6 +2,7 @@ import { initialWorkspace, same, validateWorkspace } from '../domain/workspace.t
 import type { Workspace } from '../domain/workspace.ts';
 import { mergeWorkspaces } from '../domain/merge.ts';
 import type { Conflict } from '../domain/merge.ts';
+import { migrateSourceLibrary } from '../domain/source-library.ts';
 
 export type Pending = { id: string; revision: number; workspace: Workspace; base: Workspace | null };
 export type Archive = { id: string; createdAt: string; reason: string; workspace: Workspace; conflicts: Conflict[] };
@@ -34,7 +35,11 @@ export class Repository {
       request.onblocked = () => reject(new Error('请关闭旧版麦间页面后重试'));
     });
     this.scope = scope;
-    await this.change(e => e, { schema: 1, scope, workspace: validateWorkspace(seed), base: null, revision: 0, initialized: false, dirty, pending: null, conflicts: [], archives: [] });
+    await this.change(e => {
+      const migrated = migrateSourceLibrary(e.workspace);
+      if (!same(migrated, e.workspace)) { this.archive(e, 'Excel 原料资料升级前'); e.workspace = migrated; e.dirty = true; }
+      return e;
+    }, { schema: 1, scope, workspace: validateWorkspace(seed), base: null, revision: 0, initialized: false, dirty, pending: null, conflicts: [], archives: [] });
   }
 
   /** 转换函数在同一读写事务内执行；提交完成后才通知界面，失败不伪报保存成功。 */
@@ -93,15 +98,18 @@ export class Repository {
       return e;
     }
     const downloaded = validateWorkspace(remote.workspace);
-    const merged = mergeWorkspaces(e.pending?.base ?? e.base, e.workspace, downloaded);
+    const migratedRemote = migrateSourceLibrary(downloaded);
+    if (!same(downloaded,migratedRemote)) this.archive(e, '云端 Excel 原料资料升级前', downloaded);
+    const base = e.pending?.base ?? e.base;
+    const merged = mergeWorkspaces(base ? migrateSourceLibrary(base) : null, migrateSourceLibrary(e.workspace), migratedRemote);
     if (merged.conflicts.length) this.archive(e, '同步冲突前的本机版本');
     e.workspace = merged.workspace; e.conflicts = merged.conflicts; e.base = downloaded;
     e.revision = remote.revision; e.initialized = true; e.pending = null; e.dirty = !same(e.workspace, downloaded);
     return e;
   });
 
-  private archive(e: Envelope, reason: string) {
-    e.archives.push({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), reason, workspace: structuredClone(e.workspace), conflicts: structuredClone(e.conflicts) });
+  private archive(e: Envelope, reason: string, workspace: Workspace = e.workspace) {
+    e.archives.push({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), reason, workspace: structuredClone(workspace), conflicts: structuredClone(e.conflicts) });
   }
 
   /** 只解决选中的记录；其他配方、待同步修改与冲突保持不变。配方支持另存副本。 */
@@ -129,6 +137,6 @@ export class Repository {
   });
 
   /** 导入前保留可恢复副本；已发送的操作仍等待原确认，新内容随后以新操作同步。 */
-  restore = (workspace: Workspace) => this.change(e => { this.archive(e, '导入备份前'); e.workspace = validateWorkspace(workspace); e.conflicts = []; e.dirty = true; return e; });
+  restore = (workspace: Workspace) => this.change(e => { this.archive(e, '导入备份前'); e.workspace = migrateSourceLibrary(validateWorkspace(workspace)); e.conflicts = []; e.dirty = true; return e; });
   close() { this.db?.close(); this.db = null; }
 }

@@ -116,11 +116,30 @@ export function initialUsage(): UsageCounts {
  return counts;
 }
 
-/** 新配方的六个基础槽位按指定顺序预置；用量留零，等待用户选择并填写。 */
-export function newRecipeIngredients(library: Ingredient[]): Ingredient[] {
+/** 新配方的六个基础槽位仅代表类别，不预选库中品牌；重置时也使用相同占位数据。 */
+export function newRecipeIngredients(_library: Ingredient[]): Ingredient[] {
  const ids = ['flour','water','sugar','butter','salt','yeast'];
  const slots: CoreSlot[] = ['flour','liquid','sugar','butter','salt','yeast'];
- return ids.map((id,index)=>({...library.find(i=>i.id===id)!,coreSlot:slots[index],weight:0}));
+ return ids.map((id,index)=>({...templates.find(i=>i.id===id)!,id:`core-${slots[index]}`,name:coreLabels[slots[index]],coreSlot:slots[index],weight:0,packageGrams:null,packagePrice:null}));
+}
+
+/** 移除基础项时原位恢复待填写卡片；额外原料直接移除，其他项目的顺序与数据不变。 */
+export function removeRecipeIngredient(items: Ingredient[], item: Ingredient): Ingredient[] {
+ return item.coreSlot ? items.map(current=>current.coreSlot===item.coreSlot ? newRecipeIngredients([]).find(placeholder=>placeholder.coreSlot===item.coreSlot)! : current) : items.filter(current=>current.id!==item.id);
+}
+
+/** 兼容早期没有槽位标记的已存配方；保留已填数据，缺项补占位，额外原料排在六项之后。 */
+export function withCoreIngredients(items: Ingredient[]): Ingredient[] {
+ const remaining = [...items];
+ const core = newRecipeIngredients([]).map(placeholder=>{
+  const slot=placeholder.coreSlot!;
+  let index=remaining.findIndex(item=>item.coreSlot===slot);
+  if(index<0) index=remaining.findIndex(item=>!item.coreSlot&&coreMaterials(slot,[item]).length>0);
+  if(index<0) return placeholder;
+  const [item]=remaining.splice(index,1);
+  return item.weight===0?placeholder:{...item,coreSlot:slot};
+ });
+ return [...core,...remaining];
 }
 /** 基础材料只开放对应分类；糖和盐在同一大类下分别选取。 */
 export function coreMaterials(slot: CoreSlot, library: Ingredient[]): Ingredient[] {

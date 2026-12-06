@@ -232,8 +232,8 @@ function sourceIcon(name: string, category: Category, existing?: Ingredient): st
   return existing?.icon ?? (category === '面粉' ? 'flour' : category === '黄油' ? 'butter' : category === '液体' ? 'milk' : category === '调味粉料' ? 'powder' : 'bowl');
 }
 
-/** 完整引入两张指定页签的参考材料；已知采购资料来自原表，未知/可疑规格保持缺价。 */
-export function initialLibrary(): Ingredient[] {
+/** 已发布版本的默认资料，仅用于识别和迁移旧预置项，不能用于新建原料库。 */
+export function legacyInitialLibrary(): Ingredient[] {
   const library = templates.map(i => ({ ...i, weight: 0 }));
   // Prototype-only generic butter price had no matching source brand.
   const genericButter = library.find(i => i.id === 'butter')!;
@@ -255,4 +255,11 @@ export function initialLibrary(): Ingredient[] {
   const references: [string,string,number][] = [['pumpkin-puree','南瓜泥',75],['egg-white','蛋白',88],['egg-yolk','蛋黄',48],['plain-yogurt','无糖纯酸奶',86]];
   for (const [id,name,waterPercent] of references) if (!library.some(i => i.name === name)) library.push({ id, name, weight: 0, category: '液体', kind: 'liquid', icon: 'milk', waterPercent, includeWater: true, packageGrams: null, packagePrice: null });
   return library;
+}
+
+/** 仅引入指定 Excel 两页的原料；含水页的无盐黄油不冒用任何品牌的采购价。 */
+export function initialLibrary(): Ingredient[] {
+  const sourceNames = new Set<string>(excelCostRows.map(row => row.row === 34 ? `${row.name}（规格待核实）` : row.name));
+  for (const name of ['南瓜泥', '蛋白', '蛋黄', '无糖纯酸奶', '无盐黄油']) sourceNames.add(name);
+  return legacyInitialLibrary().map(item => item.id === 'butter' ? { ...item, name: '无盐黄油' } : item).filter(item => sourceNames.has(item.name));
 }

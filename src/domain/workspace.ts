@@ -3,14 +3,14 @@ import { categories, initialIngredients, initialPreRecipes, initialUsage } from 
 import { initialLibrary } from './excel-library.ts';
 
 export type Recipe = { id: string; name: string; items: Ingredient[]; loaves: number; target: number };
-export type Workspace = { schema: 1; recipes: Recipe[]; library: Ingredient[]; preRecipes: PreRecipe[]; usage: UsageCounts };
-export const emptyWorkspace = (): Workspace => ({ schema: 1, recipes: [], library: [], preRecipes: [], usage: {} });
+export type Workspace = { schema: 1; sourceLibraryVersion?: 1; recipes: Recipe[]; library: Ingredient[]; preRecipes: PreRecipe[]; usage: UsageCounts };
+export const emptyWorkspace = (): Workspace => ({ schema: 1, sourceLibraryVersion: 1, recipes: [], library: [], preRecipes: [], usage: {} });
 
 /** 只在本机首次使用或空云端初始化时提供示例；已有空配方库不会重新插入示例。 */
 export function initialWorkspace(): Workspace {
   const library = initialLibrary();
   const items = initialIngredients().map(i => ({ ...library.find(material => material.id === i.id)!, weight: i.weight }));
-  return structuredClone({ schema: 1, recipes: [{ id: 'milk-toast', name: '牛奶小吐司', items, loaves: 2, target: 72 }], library, preRecipes: initialPreRecipes, usage: initialUsage() });
+  return structuredClone({ schema: 1, sourceLibraryVersion: 1, recipes: [{ id: 'milk-toast', name: '牛奶小吐司', items, loaves: 2, target: 72 }], library, preRecipes: initialPreRecipes, usage: initialUsage() });
 }
 
 /** 比较可序列化的业务值；对象属性顺序不影响冲突判断。 */
@@ -49,6 +49,7 @@ function ingredient(v: unknown, depth = 0): asserts v is Ingredient {
 /** 在备份、云端和本地存储边界验证业务数据；拒绝无效数字、递归组合及悬空引用。 */
 export function validateWorkspace(value: unknown): Workspace {
   object(value); assert(value.schema === 1, '不支持此数据版本，请先更新应用');
+  assert(value.sourceLibraryVersion === undefined || value.sourceLibraryVersion === 1, '不支持此原料资料版本，请先更新应用');
   list(value.recipes, '配方', 500); list(value.library, '原料', 500); list(value.preRecipes, '预食谱', 200); object(value.usage);
   for (const i of value.library) { ingredient(i); assert(i.kind !== 'preRecipe', '原料库不能嵌套预食谱'); }
   const library = value.library as Ingredient[]; unique(library);

@@ -61,8 +61,8 @@ test('预食谱按实际组成计粉计水一次，源价格与组成修改后�
   near(calculate([preRecipeUse(initialPreRecipes[0], templates, 0)]).cost, 0);
 });
 
-test('缺价保留已知费用，免费与未知区分；奶粉不进入面粉基数', () => {
-  const missing = { ...material('cream'), weight: 50, packagePrice: null, packageGrams: null };
+test('正价缺净重保留已知费用；奶粉不进入面粉基数', () => {
+  const missing = { ...material('cream'), weight: 50, packagePrice: 20, packageGrams: null };
   assert.equal(ingredientCost(missing), null);
   near(ingredientCost({ ...material('water'), weight: 50 }), 0);
   const use = preRecipeUse({ id: 'mixed', name: '测试组合', parts: [{ ingredientId: 'flour', weight: 100 }, { ingredientId: 'cream', weight: 50 }] }, [...templates.filter(i => i.id !== 'cream'), missing]);
@@ -81,8 +81,8 @@ test('普通配方的采购价格也使用当前原料库，避免另一设备�
   near(resolved[0].weight, 100);
   near(flour.packagePrice, 31.9);
   const missing = resolveItems([flour], library.map(i => i.id === 'flour' ? { ...i, packagePrice: null } : i), []);
-  assert.equal(calculate(missing).missingPrices, 1);
-  assert.equal(ingredientCost(missing[0]), null);
+  assert.equal(calculate(missing).missingPrices, 0);
+  assert.equal(ingredientCost(missing[0]), 0);
 });
 
 test('黄油和鲜酵母默认不计水，开启后按含水率计入', () => {
@@ -127,4 +127,16 @@ test('旧配方补齐六项位置，保留已填写重量；删除既有面粉�
   assert.equal(withCoreIngredients(deleted)[0].name,'面粉');
   assert.equal(withCoreIngredients(deleted)[0].weight,0);
   assert.equal(withCoreIngredients([]).length,6);
+});
+
+/** 兼容旧数据的空价，同时不掩盖正价缺净重的资料缺口。 */
+test('未填价和零元默认零成本，不依赖包装净重', () => {
+  for (const packagePrice of [null, 0]) for (const packageGrams of [null, 1000]) {
+    const item = { ...material('cream'), weight: 100, packagePrice, packageGrams };
+    assert.equal(ingredientCost(item), 0);
+    assert.equal(calculate([item]).missingPrices, 0);
+    const use = preRecipeUse({id:'zero',name:'零成本组合',parts:[{ingredientId:'cream',weight:100}]},[item]);
+    assert.equal(ingredientCost(use), 0);
+  }
+  assert.equal(ingredientCost({...material('cream'),weight:100,packagePrice:20,packageGrams:null}), null);
 });

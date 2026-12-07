@@ -30,7 +30,7 @@ test('通用粉和黄油不绑定采购品牌，已知别名匹配全蛋，克�
   const draft=recognizeRecipe(sausageTutorial,library);
   assert.equal(draft.materials[0].materialId,'');assert.equal(draft.materials[6].materialId,'');assert.equal(draft.materials[2].materialId,'egg');
   const {recipe,newMaterials}=buildImportedRecipe(draft,library);
-  assert.deepEqual(newMaterials.map(row=>row.name),['面粉','黄油']);assert.ok(newMaterials.every(row=>row.packagePrice===null));
+  assert.deepEqual(newMaterials.map(row=>row.name),['面粉','黄油']);assert.ok(newMaterials.every(row=>row.packagePrice===0));
   assert.equal(recipe.loaves,16);assert.equal(recipe.items.length,7);
   assert.equal(calculate(recipe.items).dough,562);assert.ok(Math.abs(calculate(recipe.items).hydration!-60.8666666667)<1e-7);
   const workspace=initialWorkspace();workspace.recipes.push(recipe);workspace.library.push(...newMaterials);assert.doesNotThrow(()=>validateWorkspace(workspace));

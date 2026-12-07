@@ -120,7 +120,7 @@ function unpricedMaterial(name: string, id: string): Ingredient {
   const category=importCategory(name);
   const baseId:Record<Category,string>={'面粉':'flour','液体':/全蛋|蛋白|蛋黄/.test(name)?'egg':/水/.test(name)?'water':'milk','糖盐':name.includes('盐')?'salt':'sugar','酵母':name.includes('鲜')?'fresh-yeast':'yeast','黄油':'butter','其他配料':'water','调味粉料':'milk-powder'};
   const base=templates.find(item=>item.id===baseId[category])!;
-  return {...base,id,name,category,kind:category==='面粉'?'flour':category==='液体'?'liquid':'other',icon:category==='其他配料'?'bowl':base.icon,weight:0,waterPercent:category==='其他配料'?0:base.waterPercent,includeWater:category==='液体',packageGrams:null,packagePrice:null,...(category==='糖盐'?{sugarSalt:name.includes('盐')?'salt' as const:'sugar' as const}:{})};
+  return {...base,id,name,category,kind:category==='面粉'?'flour':category==='液体'?'liquid':'other',icon:category==='其他配料'?'bowl':base.icon,weight:0,waterPercent:category==='其他配料'?0:base.waterPercent,includeWater:category==='液体',packageGrams:null,packagePrice:0,...(category==='糖盐'?{sugarSalt:name.includes('盐')?'salt' as const:'sugar' as const}:{})};
 }
 
 /** 用户确认后生成新配方及需要入库的新材料；调用方在同一事务写入，不覆盖现有配方。 */

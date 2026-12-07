@@ -34,11 +34,12 @@ export function split(i: Ingredient): { flour: number; water: number } {
   return { flour: 0, water: i.includeWater ? i.weight * i.waterPercent / 100 : 0 };
 }
 
-/** 缺价返回 null，与明确填写的零元区分；不在行级取整。 */
+/** 未填价或零价默认不计成本；正价缺包装净重返回 null，不在行级取整。 */
 export function ingredientCost(i: Ingredient): number | null {
   if (i.weight === 0) return 0;
   if (i.kind === 'preRecipe') { const total = calculate(i.components ?? []); return total.missingPrices ? null : total.cost; }
-  if (i.packagePrice === null || i.packageGrams === null || i.packageGrams <= 0) return null;
+  if (i.packagePrice === null || i.packagePrice === 0) return 0;
+  if (i.packageGrams === null || i.packageGrams <= 0) return null;
   return i.weight * i.packagePrice / i.packageGrams;
 }
 

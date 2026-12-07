@@ -12,12 +12,12 @@ test('every source cost-library material is represented without inventing the su
     assert.equal(row.name, cells.get(`N${row.row}`));
     const item = library.find(i => i.name === row.name || i.name === `${row.name}（规格待核实）`);
     assert.ok(item, `missing material at row ${row.row}`);
-    if (row.row === 34) { assert.equal(item.packageGrams, null); assert.equal(item.packagePrice, null); }
-    else { assert.equal(item.packageGrams, cells.get(`O${row.row}`) ?? null); assert.equal(item.packagePrice, cells.get(`P${row.row}`) ?? null); }
+    if (row.row === 34) { assert.equal(item.packageGrams, null); assert.equal(item.packagePrice, 0); }
+    else { assert.equal(item.packageGrams, cells.get(`O${row.row}`) ?? null); assert.equal(item.packagePrice, cells.get(`P${row.row}`) ?? 0); }
   }
   assert.equal(library.find(i => i.id === 'sugar')!.packagePrice, 4.5);
   assert.equal(library.find(i => i.id === 'plain-yogurt')!.waterPercent, 86);
-  assert.equal(library.find(i => i.id === 'butter')!.packagePrice, null);
+  assert.equal(library.find(i => i.id === 'butter')!.packagePrice, 0);
   assert.doesNotThrow(() => validateWorkspace(initialWorkspace()));
 });
 
@@ -26,6 +26,6 @@ test('the initial library contains only materials from the two requested Excel s
   const names = new Set([...excelCostRows.map(row => row.row === 34 ? `${row.name}（规格待核实）` : row.name), ...references]);
   const library = initialLibrary();
   assert.deepEqual(new Set(library.map(item => item.name)), names);
-  assert.equal(library.filter(item => item.category === '黄油' && item.packagePrice !== null).length, 3);
+  assert.equal(library.filter(item => item.category === '黄油' && (item.packagePrice ?? 0) > 0).length, 3);
   assert.equal(library.some(item => item.name === '有盐黄油'), false);
 });

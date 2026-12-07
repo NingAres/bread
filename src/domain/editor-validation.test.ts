@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { templates } from '../model.ts';
 import { ingredientError, preRecipeError } from './editor-validation.ts';
 
-test('采购规格拒绝除零、负价和非法数字；未知、免费及部分采购资料允许保存', () => {
+test('采购规格拒绝除零、负价和非法数字；空价、零价及部分采购资料允许保存', () => {
   const flour = structuredClone(templates[0]);
   for (const packageGrams of [0, -1, NaN, Infinity]) assert.ok(ingredientError({ ...flour, packageGrams }, 'library'));
   for (const packagePrice of [-1, NaN, Infinity]) assert.ok(ingredientError({ ...flour, packagePrice }, 'library'));

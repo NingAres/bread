@@ -1,7 +1,7 @@
 import type { Ingredient, PreRecipe } from '../model.ts';
 import { validGrams } from './recipe-tools.ts';
 
-/** 校验待提交的原料；null 采购价代表未知，明确的零元仍可保存。 */
+/** 校验待提交的原料；空采购价和零元均默认不计成本。 */
 export function ingredientError(item: Ingredient, origin: 'recipe' | 'library'): string | null {
   if (!item.name.trim() || item.name.trim().length > 32) return '请填写 1–32 字的原料名称';
   if (!validGrams(item.weight, origin === 'recipe' && item.coreSlot ? 0.001 : 0)) return '请填写有效用量，基础材料用量须大于 0';

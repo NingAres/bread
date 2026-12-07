@@ -261,5 +261,5 @@ export function legacyInitialLibrary(): Ingredient[] {
 export function initialLibrary(): Ingredient[] {
   const sourceNames = new Set<string>(excelCostRows.map(row => row.row === 34 ? `${row.name}（规格待核实）` : row.name));
   for (const name of ['南瓜泥', '蛋白', '蛋黄', '无糖纯酸奶', '无盐黄油']) sourceNames.add(name);
-  return legacyInitialLibrary().map(item => item.id === 'butter' ? { ...item, name: '无盐黄油' } : item).filter(item => sourceNames.has(item.name));
+  return legacyInitialLibrary().map(item => ({ ...item, name: item.id === 'butter' ? '无盐黄油' : item.name, packagePrice: item.packagePrice ?? 0 })).filter(item => sourceNames.has(item.name));
 }

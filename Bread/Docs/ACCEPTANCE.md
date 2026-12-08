@@ -1,5 +1,18 @@
 # 正式实现验证 · 2026-12-05
 
+## 2026-12-08 bread&drink 目录整理
+
+- 面包应用与全部历史素材、原型、缓存及忽略的环境文件移入 `Bread/`；饮品简报归 `drink/Docs/`。Git、依赖锁、CI 与统一 npm 入口保留外层；共用认证代理及原有测试归根 `Cloud/`。
+- 根 `npm test` 59/59 通过，包含共用认证、面包 API、计算与离线同步。业务前端／模型／数据层文件整体原样迁移，未更改账号、业务协议、云表或生产域名。
+- 根 `npm run build:production` 通过，产物位于 `Bread/Build/Debug/web/`；保留既有 zod 注释与主入口大小提示。`npm ci --dry-run --ignore-scripts --offline` 通过，锁文件只增加 workspace 链接与工程名称，依赖版本未变；有既有 Neon Auth peer 提示。未以 dry-run 冒充全新环境安装。
+- 从根实际启动 `npm run dev`，Vite 4180 与 API 4181 正常启动；首页、入口脚本、图标返回 200，API 经前端代理返回 `bread-development` 且云配置有效，仅查询配置，未登录或读写用户数据。检查后已停止本任务启动的服务。
+- 独立 Node 生产静态服务在 4195 端口读取构建首页、3 个引用资源及 Service Worker，均返回 200；API 报告 `bread-production`。此验证不提供数据库凭据，未访问数据库。最初选择的 4190 是 fetch 禁止端口，换到 4195 后通过；应用默认端口没有改动。
+- `wrangler@4.171.0 deploy --dry-run` 通过，静态资源路径指向新的面包构建目录，共用模块成功打包，Worker 名称与原生产域名保持原值。未执行线上部署。
+- program-planner 全量非排除文件扫描通过；排除项明确列在登记表。旧验收缓存的依赖 Junction 仍指旧路径，仅为历史副本，不参与现有构建。
+- Windows 拒绝原地重命名，已将项目内容迁入实际新根 `F:/progranm/AI/CodexProgram/bread&drink`。旧 `bread/` 仅余没有文件的 `.git` 外壳。自动审批返回 `blocked by policy`，拦截清理该外壳及重建历史缓存链接；均保留并记录，未绕过拦截。桌面项目入口仍需选用新根，未声称应用侧入口已改名。
+
+本次验证针对目录、命令、资源和打包；没有重新进行真机、生产登录、浏览器交互或云同步端到端验收。既有历史验收不作为本次新增验证。
+
 下文2026-12-05记录为本机正式源码＋Neon development 的历史验证。最新 Cloudflare 发布与 production 检查另见文末；原型检查不能替代正式验证。
 
 ## 自动检查

@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url';
 
 /** Build browser assets with the same storage and sync environment as the production Worker. */
 for (const [entry, args] of [
-  ['../node_modules/typescript/bin/tsc', ['--noEmit']],
-  ['../node_modules/vite/bin/vite.js', ['build']],
+  ['../../node_modules/typescript/bin/tsc', ['--noEmit']],
+  ['../../node_modules/vite/bin/vite.js', ['build']],
 ]) {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL(entry, import.meta.url)), ...args], {
     cwd: new URL('../', import.meta.url), stdio: 'inherit',

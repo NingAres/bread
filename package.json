@@ -1,14 +1,15 @@
 {
-  "name": "maijian", "private": true, "version": "0.1.0", "type": "module",
+  "name": "bread-drink", "private": true, "version": "0.1.0", "type": "module",
   "engines": { "node": ">=24" },
+  "workspaces": ["Bread"],
   "scripts": {
-    "dev": "node --env-file-if-exists=.env.local Cloud/dev.mjs",
-    "build": "tsc --noEmit && vite build",
-    "build:production": "node Cloud/build-production.mjs",
-    "deploy": "npm run build:production && npm exec --yes --package=wrangler@4.171.0 -- wrangler deploy",
-    "start": "node --env-file-if-exists=.env.local Cloud/server.mjs",
-    "test": "node --test src/domain/*.test.ts src/data/*.test.ts Cloud/*.test.mjs",
-    "db:migrate": "node --env-file-if-exists=.env.local Cloud/migrate.mjs"
+    "dev": "npm run dev --workspace=@bread-drink/bread",
+    "build": "npm run build --workspace=@bread-drink/bread",
+    "build:production": "npm run build:production --workspace=@bread-drink/bread",
+    "deploy": "npm run deploy --workspace=@bread-drink/bread",
+    "start": "npm run start --workspace=@bread-drink/bread",
+    "test": "node --test Cloud/*.test.mjs Bread/src/domain/*.test.ts Bread/src/data/*.test.ts Bread/Cloud/*.test.mjs",
+    "db:migrate": "npm run db:migrate --workspace=@bread-drink/bread"
   },
   "dependencies": {
     "@neon/auth": "0.8.2", "@neondatabase/serverless": "1.2.2", "jose": "6.2.19",

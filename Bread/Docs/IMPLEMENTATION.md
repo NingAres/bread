@@ -1,5 +1,9 @@
 # 麦间正式实现
 
+## 2026-12-08 目录迁移
+
+仓库根现为 `bread&drink`，本面包应用位于 `Bread/`。本文既有 `src/`、`Cloud/`、`Assets/`、`Build/` 和环境配置路径均以 `Bread/` 为基准；下述历史实现与云协议未改变。根包统一维护依赖，根 npm 命令委托面包 workspace，CI 继续从仓库根运行。认证代理已移到根 `Cloud/auth.mjs`，面包 Node／Worker 通过相对路径引用。完整路径与产物规范见 `../../Docs/Project/PROJECT_LAYOUT.md`。
+
 更新：2026-12-06；项目 ID：bread。用户已授权正式实现、Neon，以及 Cloudflare 发布至 `bread.betterclipboard.top` 和建立 GitHub 公有仓库。
 
 ## 正式发布

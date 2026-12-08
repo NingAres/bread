@@ -1,6 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { createApi, createIdentityVerifier, HttpError } from './api.mjs';
-import { proxyAuth } from './auth.mjs';
+import { proxyAuth } from '../../Cloud/auth.mjs';
 import { createDatabase } from './database.mjs';
 
 let cachedEnvironment, cachedApi;

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "documents": {
+    "entrypoint": "AGENTS.md",
+    "layout": "Docs/Project/PROJECT_LAYOUT.md",
+    "dictionary": "Docs/Project/PROJECT_LAYOUT.md",
+    "rules": "Docs/Project/PROJECT_LAYOUT.md",
+    "artifacts": "Docs/Project/PROJECT_LAYOUT.md"
+  },
+  "root_files": ["AGENTS.md", ".project-layout.json", ".gitignore", "README.md", "package.json", "package-lock.json"],
+  "scan_excludes": [".git", ".context", "node_modules", "Bread/.wrangler", "Bread/Prototype/final/.git", "Bread/Prototype/final/node_modules", "Bread/Build/Intermediate/account-release-20261206/node_modules"],
+  "locations": {
+    "source": { "path": "src", "kind": "directory", "required": true, "purpose": "跨站共用前端源码，按实际复用启用" },
+    "assets": { "path": "Assets", "kind": "directory", "required": true, "purpose": "共用素材与来源许可" },
+    "docs": { "path": "Docs", "kind": "directory", "required": true, "purpose": "共用契约与说明" },
+    "prototype": { "path": "Prototype", "kind": "directory", "required": true, "purpose": "跨站探索原型" },
+    "release": { "path": "Release", "kind": "directory", "required": true, "purpose": "共用交付槽位，当前无产物" },
+    "build": { "path": "Build", "kind": "directory", "required": true, "purpose": "共用检查与打包中间产物" },
+    "cloud": { "path": "Cloud", "kind": "directory", "required": false, "purpose": "共用认证代理与对应测试" },
+    "github-config": { "path": ".github", "kind": "directory", "required": false },
+    "bread": { "path": "Bread", "kind": "directory", "required": true, "purpose": "面包专用文件及框架配置" },
+    "bread-source": { "path": "Bread/src", "kind": "directory", "required": true },
+    "bread-cloud": { "path": "Bread/Cloud", "kind": "directory", "required": true },
+    "bread-docs": { "path": "Bread/Docs", "kind": "directory", "required": true },
+    "bread-assets": { "path": "Bread/Assets/public", "kind": "directory", "required": true },
+    "bread-prototype": { "path": "Bread/Prototype", "kind": "directory", "required": false, "purpose": "历史原型及其独立 Git 仓库，保留但不发布" },
+    "bread-build": { "path": "Bread/Build", "kind": "directory", "required": false },
+    "bread-release": { "path": "Bread/Release", "kind": "directory", "required": false },
+    "drink": { "path": "drink", "kind": "directory", "required": true, "purpose": "饮品专用文件，子目录随实现启用" },
+    "drink-docs": { "path": "drink/Docs", "kind": "directory", "required": true }
+  },
+  "artifact_slots": []
+}

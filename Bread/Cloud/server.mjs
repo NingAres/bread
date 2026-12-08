@@ -8,8 +8,8 @@ import { createDatabase } from './database.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
-export { proxyAuth } from './auth.mjs';
-import { proxyAuth } from './auth.mjs';
+export { proxyAuth } from '../../Cloud/auth.mjs';
+import { proxyAuth } from '../../Cloud/auth.mjs';
 
 export function startServer(env = process.env) {
   const environment = env.APP_ENVIRONMENT ?? 'bread-local';

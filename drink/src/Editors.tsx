@@ -1,0 +1,70 @@
+import { Children, cloneElement, isValidElement, useState } from 'react';
+import type { FormEvent, ReactNode, ReactElement } from 'react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { categories, drinkTypes, units, snapshot, calculate } from './model';
+import type { Ingredient, Part, PreRecipe, Recipe, Step, Trial, Unit } from './model';
+import type { Workspace } from './domain/workspace';
+
+export const uid = () => crypto.randomUUID();
+const nullable = (value:string) => value.trim()==='' ? null : Number(value);
+/** 表单统一等待持久化提交；失败留在表单并展示原因，不清空用户草稿。 */
+function EditorForm({children,onSave,onCancel,label='保存'}:{children:ReactNode;onSave:()=>Promise<void>;onCancel:()=>void;label?:string}) {
+  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{await onSave();}catch(e){setError(e instanceof Error?e.message:'保存失败，请重试');}finally{setBusy(false);}}
+  return <form className="editor-form" onSubmit={e=>void submit(e)}>{children}{error&&<p role="alert" className="form-error">{error}</p>}<footer className="modal-actions"><button type="button" className="secondary" onClick={onCancel} disabled={busy}>取消</button><button className="primary" disabled={busy}>{busy?'保存中…':label}</button></footer></form>;
+}
+/** 复合用量控件分别命名数值和单位，避免选择框选项混入输入框的可访问名称。 */
+export function Field({label,children}:{label:string;children:ReactNode}){
+  function nameControl(node:ReactNode):ReactNode {
+    if(!isValidElement(node))return node;
+    const element=node as ReactElement<{'aria-label'?:string;children?:ReactNode}>;
+    if(typeof element.type==='string'&&['input','select','textarea'].includes(element.type))return cloneElement(element,{'aria-label':element.props['aria-label']??label});
+    return element.props.children?cloneElement(element,{},Children.map(element.props.children,nameControl)):element;
+  }
+  return <div className="field"><span>{label}</span>{Children.map(children,nameControl)}</div>;
+}
+export function UnitSelect({value,onChange}:{value:Unit;onChange:(v:Unit)=>void}){return <select aria-label="单位" value={value} onChange={e=>onChange(e.target.value as Unit)}>{units.map(unit=><option key={unit}>{unit}</option>)}</select>;}
+export function IngredientEditor({item,onSave,onCancel}:{item?:Ingredient;onSave:(item:Ingredient)=>Promise<void>;onCancel:()=>void}) {
+  const [name,setName]=useState(item?.name??''),[category,setCategory]=useState(item?.category??categories[0]);
+  const [amount,setAmount]=useState(item?.packageAmount?.toString()??''),[price,setPrice]=useState(item?.packagePrice?.toString()??''),[unit,setUnit]=useState<Unit>(item?.packageUnit??'g'),[density,setDensity]=useState(item?.density?.toString()??'');
+  return <EditorForm onCancel={onCancel} onSave={()=>onSave({id:item?.id??uid(),name:name.trim(),category,packageAmount:nullable(amount),packagePrice:nullable(price),packageUnit:unit,density:nullable(density)})}>
+    <Field label="原料名称"><input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field>
+    <Field label="原料分类"><select value={category} onChange={e=>setCategory(e.target.value as Ingredient['category'])}>{categories.map(c=><option key={c}>{c}</option>)}</select></Field>
+    <div className="form-grid"><Field label="采购价格（元）"><input type="number" min="0" step="any" placeholder="待补" value={price} onChange={e=>setPrice(e.target.value)}/></Field><Field label="包装净含量"><div className="quantity-input"><input type="number" min="0.001" step="any" placeholder="待补" value={amount} onChange={e=>setAmount(e.target.value)}/><UnitSelect value={unit} onChange={setUnit}/></div></Field></div>
+    <details className="details"><summary>质量与体积换算</summary><Field label="每 mL 对应克数（g/mL）"><input type="number" min="0.00001" max="100" step="any" placeholder="仅在 g 与体积混用时填写" value={density} onChange={e=>setDensity(e.target.value)}/></Field><p>mL 与 cc 等价。不同原料的 g/mL 系数分别维护；未填时不跨单位换算。</p></details>
+  </EditorForm>;
+}
+export function RecipeEditor({recipe,onSave,onCancel}:{recipe?:Recipe;onSave:(item:Recipe)=>Promise<void>;onCancel:()=>void}){
+  const [name,setName]=useState(recipe?.name??''),[category,setCategory]=useState(recipe?.category??drinkTypes[1]),[cups,setCups]=useState(recipe?.cups??1),[notes,setNotes]=useState(recipe?.notes??'');
+  return <EditorForm onCancel={onCancel} onSave={()=>onSave(recipe?{...recipe,name:name.trim(),category,notes}:{id:uid(),name:name.trim(),category,cups,notes,items:[],steps:[],trials:[]})}>
+    <Field label="配方名称"><input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field><div className="form-grid"><Field label="饮品类别"><select value={category} onChange={e=>setCategory(e.target.value as Recipe['category'])}>{drinkTypes.map(type=><option key={type}>{type}</option>)}</select></Field>{!recipe&&<Field label="制作杯数"><input type="number" min="1" max="10000" step="1" required value={cups} onChange={e=>setCups(Number(e.target.value))}/></Field>}</div><Field label="配方备注"><textarea rows={3} maxLength={10000} value={notes} onChange={e=>setNotes(e.target.value)}/></Field>
+  </EditorForm>;
+}
+export function PartEditor({part,workspace,onSave,onCancel}:{part?:Part;workspace:Workspace;onSave:(item:Part)=>Promise<void>;onCancel:()=>void}){
+  const options=[...workspace.preRecipes.map(b=>({id:`base:${b.id}`,name:b.name,unit:b.yieldUnit})),...workspace.library.map(i=>({id:`raw:${i.id}`,name:`${i.name} · ${i.category}`,unit:i.packageUnit}))];
+  const [source,setSource]=useState(part?.preRecipeId?`base:${part.preRecipeId}`:part?.ingredientId?`raw:${part.ingredientId}`:options[0]?.id??''),[amount,setAmount]=useState(part?.amount.toString()??''),[unit,setUnit]=useState<Unit>(part?.unit??options[0]?.unit??'mL');
+  return <EditorForm onCancel={onCancel} onSave={()=>{const [kind,id]=source.split(':');if(!id)throw new Error('请先在原料库或茶底库添加材料');return onSave({id:part?.id??uid(),...(kind==='base'?{preRecipeId:id}:{ingredientId:id}),amount:Number(amount),unit});}}>
+    <Field label="原料或预制配方"><select required value={source} onChange={e=>{setSource(e.target.value);setUnit(options.find(o=>o.id===e.target.value)!.unit);}}><option value="" disabled>请选择</option>{options.map(o=><option value={o.id} key={o.id}>{o.name}</option>)}</select></Field>
+    <Field label="用量"><div className="quantity-input"><input autoFocus type="number" min="0.001" step="any" required value={amount} onChange={e=>setAmount(e.target.value)}/><UnitSelect value={unit} onChange={setUnit}/></div></Field>
+    <p className="muted">采购资料在原料库维护，茶底成本按实际产量分摊。</p>
+  </EditorForm>;
+}
+export function BaseEditor({base,library,onSave,onCancel}:{base?:PreRecipe;library:Ingredient[];onSave:(item:PreRecipe)=>Promise<void>;onCancel:()=>void}){
+  const [name,setName]=useState(base?.name??''),[method,setMethod]=useState<PreRecipe['method']>(base?.method??'热泡'),[temperature,setTemperature]=useState(base?.temperature?.toString()??''),[minutes,setMinutes]=useState(base?.minutes?.toString()??''),[output,setOutput]=useState(base?.yieldAmount?.toString()??''),[unit,setUnit]=useState<Unit>(base?.yieldUnit??'mL'),[density,setDensity]=useState(base?.density?.toString()??''),[notes,setNotes]=useState(base?.notes??''),[parts,setParts]=useState(base?.parts??[]);
+  return <EditorForm onCancel={onCancel} onSave={()=>onSave({id:base?.id??uid(),name:name.trim(),method,temperature:nullable(temperature),minutes:nullable(minutes),yieldAmount:nullable(output),yieldUnit:unit,density:nullable(density),notes,parts})}>
+    <Field label="茶底／预制配方名称"><input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field>
+    <div className="form-grid three"><Field label="泡制方法"><select value={method} onChange={e=>setMethod(e.target.value as PreRecipe['method'])}>{['热泡','冷泡','煮制','萃取','其他'].map(m=><option key={m}>{m}</option>)}</select></Field><Field label="温度（°C）"><input type="number" min="0" max="150" step="any" value={temperature} onChange={e=>setTemperature(e.target.value)}/></Field><Field label="时间（分钟）"><input type="number" min="0" max="100000" step="any" value={minutes} onChange={e=>setMinutes(e.target.value)}/></Field></div>
+    <div className="field"><span>投入原料</span>{parts.map((p,index)=><div className="base-part" key={index}><select aria-label={`第${index+1}项原料`} required value={p.ingredientId} onChange={e=>setParts(parts.map((p,j)=>j===index?{...p,ingredientId:e.target.value}:p))}><option disabled value="">请选择</option>{library.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select><input aria-label={`第${index+1}项用量`} type="number" min="0.001" step="any" required value={p.amount||''} onChange={e=>setParts(parts.map((p,j)=>j===index?{...p,amount:Number(e.target.value)}:p))}/><UnitSelect value={p.unit} onChange={unit=>setParts(parts.map((p,j)=>j===index?{...p,unit}:p))}/><button type="button" className="icon-button danger" aria-label={`移除第${index+1}项原料`} onClick={()=>setParts(parts.filter((_,j)=>j!==index))}><IconTrash size={18}/></button></div>)}<button className="add-row" type="button" disabled={!library.length} onClick={()=>setParts([...parts,{ingredientId:library[0].id,amount:0,unit:library[0].packageUnit}])}><IconPlus size={18}/>添加投入原料</button>{!library.length&&<p className="muted">请先在原料库添加茶叶、水或其他材料。</p>}</div>
+    <Field label="实际产量"><div className="quantity-input"><input type="number" min="0.001" step="any" placeholder="过滤后实测，不能以投入水量代替" value={output} onChange={e=>setOutput(e.target.value)}/><UnitSelect value={unit} onChange={setUnit}/></div></Field>
+    <Field label="泡制备注"><textarea rows={2} maxLength={10000} value={notes} onChange={e=>setNotes(e.target.value)}/></Field><details className="details"><summary>茶底质量与体积换算</summary><Field label="每 mL 对应克数（g/mL）"><input type="number" min="0.00001" max="100" step="any" value={density} onChange={e=>setDensity(e.target.value)}/></Field></details>
+  </EditorForm>;
+}
+export function StepsEditor({recipe,onSave,onCancel}:{recipe:Recipe;onSave:(steps:Step[])=>Promise<void>;onCancel:()=>void}){
+  const [steps,setSteps]=useState(recipe.steps);
+  function update(id:string,patch:Partial<Step>){setSteps(steps.map(step=>step.id===id?{...step,...patch}:step));}
+  return <EditorForm onCancel={onCancel} onSave={()=>onSave(steps)}>{steps.map((step,index)=><div className="step-editor" key={step.id}><div className="section-heading"><strong>步骤 {index+1}</strong><button type="button" className="icon-button danger" aria-label={`删除步骤${index+1}`} onClick={()=>setSteps(steps.filter(s=>s.id!==step.id))}><IconTrash size={18}/></button></div><Field label="操作内容"><textarea rows={2} required maxLength={3000} value={step.text} onChange={e=>update(step.id,{text:e.target.value})}/></Field><div className="form-grid"><Field label="时间（分钟）"><input type="number" min="0" step="any" value={step.minutes??''} onChange={e=>update(step.id,{minutes:nullable(e.target.value)})}/></Field><Field label="温度（°C）"><input type="number" min="0" max="300" step="any" value={step.temperature??''} onChange={e=>update(step.id,{temperature:nullable(e.target.value)})}/></Field></div></div>)}<button className="add-row" type="button" onClick={()=>setSteps([...steps,{id:uid(),text:'',minutes:null,temperature:null}])}><IconPlus size={18}/>添加制作步骤</button></EditorForm>;
+}
+export function TrialEditor({recipe,workspace,onSave,onCancel}:{recipe:Recipe;workspace:Workspace;onSave:(trial:Trial)=>Promise<void>;onCancel:()=>void}){
+  const [date,setDate]=useState(new Date().toLocaleDateString('en-CA')),[score,setScore]=useState(4),[notes,setNotes]=useState(''),[changes,setChanges]=useState('');
+  return <EditorForm onCancel={onCancel} onSave={()=>{const cost=calculate(recipe,workspace.library,workspace.preRecipes);return onSave({id:uid(),date,score,notes,changes,snapshot:snapshot(recipe,workspace.library,workspace.preRecipes),cost:cost.cost,complete:cost.complete});}}><div className="form-grid"><Field label="试做日期"><input type="date" required value={date} onChange={e=>setDate(e.target.value)}/></Field><Field label="评分"><select value={score} onChange={e=>setScore(Number(e.target.value))}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} / 5</option>)}</select></Field></div><Field label="这次喝起来怎么样"><textarea autoFocus required rows={4} maxLength={10000} placeholder="茶香、甜度、口感，以及值得保留的细节…" value={notes} onChange={e=>setNotes(e.target.value)}/></Field><Field label="下次改良"><textarea rows={3} maxLength={10000} placeholder="例如：糖浆减到 8 mL，冷泡再延长 1 小时" value={changes} onChange={e=>setChanges(e.target.value)}/></Field><p className="muted">保存本次配方、泡制和采购资料的快照，后续修改不会改写这次试做。</p></EditorForm>;
+}

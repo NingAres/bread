@@ -8,7 +8,7 @@
     "artifacts": "Docs/Project/PROJECT_LAYOUT.md"
   },
   "root_files": ["AGENTS.md", ".project-layout.json", ".gitignore", "README.md", "package.json", "package-lock.json"],
-  "scan_excludes": [".git", ".context", "node_modules", "Bread/.wrangler", "Bread/Prototype/final/.git", "Bread/Prototype/final/node_modules", "Bread/Build/Intermediate/account-release-20261206/node_modules"],
+  "scan_excludes": [".git", ".context", "node_modules", "Bread/.wrangler", "Bread/Prototype/final/.git", "Bread/Prototype/final/node_modules", "Bread/Build/Intermediate/account-release-20261206/node_modules", "drink/.wrangler"],
   "locations": {
     "source": { "path": "src", "kind": "directory", "required": true, "purpose": "跨站共用前端源码，按实际复用启用" },
     "assets": { "path": "Assets", "kind": "directory", "required": true, "purpose": "共用素材与来源许可" },
@@ -27,7 +27,12 @@
     "bread-build": { "path": "Bread/Build", "kind": "directory", "required": false },
     "bread-release": { "path": "Bread/Release", "kind": "directory", "required": false },
     "drink": { "path": "drink", "kind": "directory", "required": true, "purpose": "饮品专用文件，子目录随实现启用" },
-    "drink-docs": { "path": "drink/Docs", "kind": "directory", "required": true }
+    "drink-docs": { "path": "drink/Docs", "kind": "directory", "required": true },
+    "drink-source": {"path":"drink/src","kind":"directory","required":false},
+    "drink-cloud": {"path":"drink/Cloud","kind":"directory","required":false},
+    "drink-assets": {"path":"drink/Assets/public","kind":"directory","required":false},
+    "drink-build": {"path":"drink/Build","kind":"directory","required":false},
+    "drink-prototype": {"path":"drink/Prototype","kind":"directory","required":false}
   },
   "artifact_slots": []
 }

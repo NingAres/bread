@@ -1,15 +1,19 @@
 {
   "name": "bread-drink", "private": true, "version": "0.1.0", "type": "module",
   "engines": { "node": ">=24" },
-  "workspaces": ["Bread"],
+  "workspaces": ["Bread", "drink"],
   "scripts": {
     "dev": "npm run dev --workspace=@bread-drink/bread",
     "build": "npm run build --workspace=@bread-drink/bread",
     "build:production": "npm run build:production --workspace=@bread-drink/bread",
     "deploy": "npm run deploy --workspace=@bread-drink/bread",
     "start": "npm run start --workspace=@bread-drink/bread",
-    "test": "node --test Cloud/*.test.mjs Bread/src/domain/*.test.ts Bread/src/data/*.test.ts Bread/Cloud/*.test.mjs",
-    "db:migrate": "npm run db:migrate --workspace=@bread-drink/bread"
+    "test": "node --test Cloud/*.test.mjs Bread/src/domain/*.test.ts Bread/src/data/*.test.ts Bread/Cloud/*.test.mjs drink/src/domain/*.test.ts drink/src/data/*.test.ts drink/Cloud/*.test.mjs",
+    "db:migrate": "npm run db:migrate --workspace=@bread-drink/bread",
+    "dev:drink": "npm run dev --workspace=@bread-drink/drink",
+    "build:drink": "npm run build --workspace=@bread-drink/drink",
+    "deploy:drink": "npm run deploy --workspace=@bread-drink/drink",
+    "db:migrate:drink": "npm run db:migrate --workspace=@bread-drink/drink"
   },
   "dependencies": {
     "@neon/auth": "0.8.2", "@neondatabase/serverless": "1.2.2", "jose": "6.2.19",

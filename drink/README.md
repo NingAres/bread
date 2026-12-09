@@ -2,7 +2,7 @@
 
 记录纯茶、奶茶、奶昔、果茶、咖啡和养生饮品。原料、预制茶底与成品配方分开维护；支持 g／mL／cc、整份与单杯成本、杯数缩放、泡制参数、制作步骤和带历史快照的试做记录。
 
-当前：用户两轮UI反馈已落实，按其明确要求发布到 https://drink.betterclipboard.top 。当前Worker版本7f4c9bb2，源码516642b；具体待办、发布检查及未测边界见 [TODO](Docs/TODO.md) 和 [验收记录](Docs/ACCEPTANCE.md)。
+当前：用户两轮UI反馈已落实并发布，随后修复宽屏主内容宽度上限；https://drink.betterclipboard.top 当前Worker版本57a2f483。具体待办、发布检查及未测边界见 [TODO](Docs/TODO.md) 和 [验收记录](Docs/ACCEPTANCE.md)。
 
 在外层 `bread&drink/` 执行：
 

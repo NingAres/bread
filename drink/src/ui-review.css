@@ -68,7 +68,8 @@
 .sidebar-botanical img { position: absolute; object-fit: contain; }
 .jasmine-corner { width: 145px; top: -49px; right: -52px; transform: rotate(-16deg); opacity: .67; }
 .jasmine-lower { width: 220px; left: -90px; bottom: 103px; transform: rotate(20deg); opacity: .65; }
-.main-content { position: relative; isolation: isolate; }
+/* The grid already reserves the sidebar; use all remaining width on wide windows. */
+.main-content { position: relative; isolation: isolate; max-width: none; }
 .main-content::before {
   content: '';
   position: absolute;

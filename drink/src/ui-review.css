@@ -35,19 +35,33 @@
 }
 .composition { margin-top: 24px; }
 .composition h3 { margin-bottom: 13px; }
-.mix-chart { gap: 13px; align-items: center; }
+.mix-chart { gap: 10px; align-items: center; }
 .drink-vessel {
   display: block;
-  width: 132px;
+  width: 108px;
   height: auto;
   max-width: 52%;
-  flex: 0 0 132px;
+  flex: 0 0 108px;
   overflow: visible;
 }
-.mix-legend { flex: 1; gap: 17px; }
-.mix-legend > span { padding-left: 18px; font-size: 12px; }
-.mix-legend i { width: 11px; height: 11px; border: 1px solid #8eab852b; }
-.mix-legend small { margin-top: 3px; font-size: 11px; }
+.mix-legend { flex: 1; gap: 15px; }
+.mix-legend > span { display: grid; grid-template-columns: 12px minmax(0, 1fr) max-content; align-items: center; gap: 6px; padding: 0; font-size: 12px; }
+.mix-legend i { position: static; width: 12px; height: 5px; border: 1px solid #8eab852b; border-radius: 1px; }
+.mix-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mix-legend small { display: inline; margin: 0; font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sidebar > .filter-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.sidebar > .filter-chips button { padding: 6px 0; }
+.header-actions .icon-button { margin-left: 0; }
+
+/* Let the desktop settlement surface reach the workspace bottom, including short tabs. */
+@media (min-width: 1021px) {
+  .view-recipes.has-recipes .main-content { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: 26px; }
+  .view-recipes.has-recipes .page-header, .recipe-tabs { flex-shrink: 0; }
+  .recipe-layout { flex: 1; align-items: stretch; }
+  .settlement { position: static; display: flex; flex-direction: column; }
+  .settlement .composition { margin-top: 24px; flex: 1; display: flex; flex-direction: column; }
+  .settlement .mix-chart { flex: 1; min-height: 220px; }
+}
 
 .sidebar { isolation: isolate; }
 .sidebar-botanical { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
@@ -112,7 +126,7 @@
 @keyframes drink-overlay-exit { from { opacity: 1; } to { opacity: 0; } }
 
 @media (min-width: 1500px) {
-  .drink-vessel { width: 148px; flex-basis: 148px; }
+  .drink-vessel { width: 120px; flex-basis: 120px; }
   .mix-legend > span { font-size: 13px; }
   .mix-legend small { font-size: 12px; }
   .main-content::before { width: 215px; height: 170px; }
@@ -122,7 +136,7 @@
   .account-profile { gap: 7px; }
   .account-button .account-status { font-size: 12px; }
   .account-button .avatar { width: 40px; height: 40px; }
-  .drink-vessel { width: 119px; flex-basis: 119px; }
+  .drink-vessel { width: 100px; flex-basis: 100px; }
   .mix-legend > span { font-size: 11px; }
 }
 @media (min-width: 761px) and (max-width: 1020px) {
@@ -139,9 +153,9 @@
   .account-button .avatar { width: 36px; height: 36px; }
   .account-button .account-status, .account-profile > svg { display: none; }
   .composition { margin-top: 24px; }
-  .mix-chart { gap: 23px; justify-content: center; }
-  .drink-vessel { width: 143px; flex-basis: 143px; max-width: 51%; }
-  .mix-legend { flex: 0 1 auto; }
+  .mix-chart { gap: 13px; justify-content: center; }
+  .drink-vessel { width: 110px; flex-basis: 110px; max-width: 44%; }
+  .mix-legend { flex: 1; }
   .mix-legend > span { font-size: 12px; }
   .mix-legend small { font-size: 11px; }
   .steps-list li { display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 10px 12px; }

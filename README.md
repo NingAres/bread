@@ -5,7 +5,7 @@
 | 目录 | 内容 |
 | --- | --- |
 | [Bread/](Bread/README.md) | 已上线的麦间面包站：页面、计算、离线同步、素材、文档及 Cloudflare 配置 |
-| [drink/](drink/Docs/PROJECT_BRIEF.md) | 饮方饮品站：首版已实现，等待共同校验 UI |
+| [drink/](drink/Docs/PROJECT_BRIEF.md) | 饮方饮品站：两轮UI修订后获用户确认，已上线 drink.betterclipboard.top |
 | Cloud/ | 两站共用的认证代理及其测试 |
 | src/、Assets/ | 共用前端组件和素材；仅在确有复用时放入 |
 | Docs/ | 项目级位置契约及跨站说明 |

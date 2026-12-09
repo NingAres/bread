@@ -48,4 +48,4 @@
 
 根依赖、锁文件与 CI 共用，新增 drink npm workspace。开发端口4280／4281；产物 `drink/Build/Debug/web/`；`dev:drink`、`build:drink`、`db:migrate:drink`、`deploy:drink` 为根入口。CI检查两个应用构建。Windows 根路径包含 `&`，普通构建使用 Node 直接执行编译器与 Vite，避免 npm 的 Windows cmd shim 错误解析路径。
 
-最新用户要求：先完成内置浏览器 UI 共同验收，再发布后续版本。见 `TODO.md` 与 `ACCEPTANCE.md`。
+2026-12-09两轮UI修订后，用户明确要求发布当前版本。源码516642b已部署到drink.betterclipboard.top，Worker版本7f4c9bb2；生产HTTP与资源一致性检查通过，实际浏览器登录／同步／离线刷新尚待验证。见 `TODO.md` 与 `ACCEPTANCE.md`。

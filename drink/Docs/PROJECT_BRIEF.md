@@ -1,6 +1,6 @@
 # 饮品配方网页 · 项目简报
 
-更新：2026-12-09。当前阶段：首版实现与本机验证完成，等待在内置浏览器与用户共同校验 UI；后续发布须等用户确认。最新清单见 [TODO.md](TODO.md)，技术与证据见 [IMPLEMENTATION.md](IMPLEMENTATION.md)、[ACCEPTANCE.md](ACCEPTANCE.md)。
+更新：2026-12-09。当前阶段：用户两轮UI反馈已实现，并明确要求“发布到线上吧”；当前版本已发布到 drink.betterclipboard.top。最新清单见 [TODO.md](TODO.md)，技术与证据见 [IMPLEMENTATION.md](IMPLEMENTATION.md)、[ACCEPTANCE.md](ACCEPTANCE.md)。
 
 用户已于 2026-12-08 确认：外层项目命名为 `bread&drink`，面包专用文件归 `Bread/`，饮品归 `drink/`，共用文件留外层。本文件已移入饮品专属 `drink/Docs/`，替代独立平级饮品项目提案。
 
@@ -46,6 +46,8 @@
 - 已在 development／production 新增饮品 schema；复用现有Auth与服务端密钥，通过标准输入配置饮品Worker Secrets，不打印或提交。生产Auth新增饮品可信来源，保留面包域名。
 
 ## 用户最新要求与当前门槛
+
+- 2026-12-09 用户明确“发布到线上吧”，授权发布源码516642b；已部署Worker版本7f4c9bb2-ddb1-4189-8aee-60a2ece13651。该指令解除本版等待发布的门槛，不将未测的生产登录／同步及真机流程写成已验收。
 
 - 2026-12-09 第二轮五项：杯图图例按杯内自上而下排列、扁色块、次级用量右侧单行；侧栏饮品分类四列；删除标题下说明；复制／编辑纯图标；桌面结算面板填满右侧可用高度。保留配方备注数据，不发布。
 

@@ -1,9 +1,10 @@
 import { Children, cloneElement, isValidElement, useState } from 'react';
 import type { FormEvent, ReactNode, ReactElement } from 'react';
-import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconTrash, IconCircleCheckFilled } from '@tabler/icons-react';
 import { categories, drinkTypes, units, snapshot, calculate } from './model';
 import type { Ingredient, Part, PreRecipe, Recipe, Step, Trial, Unit } from './model';
 import type { Workspace } from './domain/workspace';
+import { MaterialIcon } from './MaterialIcon';
 
 export const uid = () => crypto.randomUUID();
 const nullable = (value:string) => value.trim()==='' ? null : Number(value);
@@ -24,12 +25,21 @@ export function Field({label,children}:{label:string;children:ReactNode}){
   return <div className="field"><span>{label}</span>{Children.map(children,nameControl)}</div>;
 }
 export function UnitSelect({value,onChange}:{value:Unit;onChange:(v:Unit)=>void}){return <select aria-label="单位" value={value} onChange={e=>onChange(e.target.value as Unit)}>{units.map(unit=><option key={unit}>{unit}</option>)}</select>;}
+/** 图标分类卡片支持点击、Tab 与方向键，保存值仍沿用原料库分类字段。 */
+function CategoryPicker({value,onChange}:{value:Ingredient['category'];onChange:(value:Ingredient['category'])=>void}) {
+  return <div className="category-picker" role="radiogroup" aria-label="原料分类">{categories.map((category,index)=><button type="button" role="radio" aria-checked={value===category} tabIndex={value===category?0:-1} className={value===category?'selected':''} key={category} onClick={()=>onChange(category)} onKeyDown={event=>{
+    const direction=event.key==='ArrowRight'||event.key==='ArrowDown'?1:event.key==='ArrowLeft'||event.key==='ArrowUp'?-1:0;
+    if(!direction&&event.key!=='Home'&&event.key!=='End')return;
+    event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?categories.length-1:(index+direction+categories.length)%categories.length;
+    onChange(categories[next]);event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+  }}><MaterialIcon category={category} size={27}/><span>{category}</span>{value===category&&<IconCircleCheckFilled className="category-check" size={17} aria-hidden="true"/>}</button>)}</div>;
+}
 export function IngredientEditor({item,onSave,onCancel}:{item?:Ingredient;onSave:(item:Ingredient)=>Promise<void>;onCancel:()=>void}) {
   const [name,setName]=useState(item?.name??''),[category,setCategory]=useState(item?.category??categories[0]);
   const [amount,setAmount]=useState(item?.packageAmount?.toString()??''),[price,setPrice]=useState(item?.packagePrice?.toString()??''),[unit,setUnit]=useState<Unit>(item?.packageUnit??'g'),[density,setDensity]=useState(item?.density?.toString()??'');
   return <EditorForm onCancel={onCancel} onSave={()=>onSave({id:item?.id??uid(),name:name.trim(),category,packageAmount:nullable(amount),packagePrice:nullable(price),packageUnit:unit,density:nullable(density)})}>
     <Field label="原料名称"><input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field>
-    <Field label="原料分类"><select value={category} onChange={e=>setCategory(e.target.value as Ingredient['category'])}>{categories.map(c=><option key={c}>{c}</option>)}</select></Field>
+    <div className="field"><span>原料分类</span><CategoryPicker value={category} onChange={setCategory}/></div>
     <div className="form-grid"><Field label="采购价格（元）"><input type="number" min="0" step="any" placeholder="待补" value={price} onChange={e=>setPrice(e.target.value)}/></Field><Field label="包装净含量"><div className="quantity-input"><input type="number" min="0.001" step="any" placeholder="待补" value={amount} onChange={e=>setAmount(e.target.value)}/><UnitSelect value={unit} onChange={setUnit}/></div></Field></div>
     <details className="details"><summary>质量与体积换算</summary><Field label="每 mL 对应克数（g/mL）"><input type="number" min="0.00001" max="100" step="any" placeholder="仅在 g 与体积混用时填写" value={density} onChange={e=>setDensity(e.target.value)}/></Field><p>mL 与 cc 等价。不同原料的 g/mL 系数分别维护；未填时不跨单位换算。</p></details>
   </EditorForm>;

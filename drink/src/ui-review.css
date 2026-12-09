@@ -1,0 +1,156 @@
+/* First UI review: match the reference controls and illustrations without changing recipe data. */
+.stepper {
+  height: 32px;
+  align-items: center;
+  overflow: visible;
+  border: 1px solid #adcab8;
+  border-radius: 8px;
+  background: #fff;
+}
+.stepper button {
+  position: relative;
+  width: 34px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  line-height: 1;
+  font-size: 20px;
+  font-weight: 300;
+}
+/* Keep a forgiving pointer target around the flatter visual surface. */
+.stepper button::before { content: ''; position: absolute; inset: -6px 0; }
+.stepper input {
+  width: 57px;
+  height: 21px;
+  min-height: 0;
+  padding: 0 5px;
+  border: 0;
+  border-left: 1px solid #d2e1d8;
+  border-right: 1px solid #d2e1d8;
+  border-radius: 0;
+  background: transparent;
+  font-size: 17px;
+  line-height: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.composition { margin-top: 24px; }
+.composition h3 { margin-bottom: 13px; }
+.mix-chart { gap: 13px; align-items: center; }
+.drink-vessel {
+  display: block;
+  width: 132px;
+  height: auto;
+  max-width: 52%;
+  flex: 0 0 132px;
+  overflow: visible;
+}
+.mix-legend { flex: 1; gap: 17px; }
+.mix-legend > span { padding-left: 18px; font-size: 12px; }
+.mix-legend i { width: 11px; height: 11px; border: 1px solid #8eab852b; }
+.mix-legend small { margin-top: 3px; font-size: 11px; }
+
+.sidebar { isolation: isolate; }
+.sidebar-botanical { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.sidebar-botanical img { position: absolute; object-fit: contain; }
+.jasmine-corner { width: 145px; top: -49px; right: -52px; transform: rotate(-16deg); opacity: .67; }
+.jasmine-lower { width: 220px; left: -90px; bottom: 103px; transform: rotate(20deg); opacity: .65; }
+.main-content { position: relative; isolation: isolate; }
+.main-content::before {
+  content: '';
+  position: absolute;
+  top: -41px;
+  left: 56%;
+  width: 190px;
+  height: 154px;
+  background: url('/art/jasmine-sprig.png') center / contain no-repeat;
+  transform: rotate(-14deg);
+  opacity: .83;
+  pointer-events: none;
+  z-index: -1;
+}
+.account-button { width: 100%; justify-content: space-between; gap: 12px; padding: 16px 0 0; min-height: 62px; }
+.account-profile { display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0; }
+.account-button .avatar { width: 43px; height: 43px; overflow: hidden; background: #d3e8db; }
+.account-button .avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.account-button .account-status { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 13px; font-weight: 400; color: #3d6c51; white-space: nowrap; }
+.steps-list li > div { flex-direction: row; align-items: baseline; gap: 15px; flex-wrap: nowrap; }
+.steps-list strong { font-variant-numeric: tabular-nums; }
+
+.category-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.category-picker button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 80px;
+  padding: 12px 6px 10px;
+  border: 1px solid #dbe6df;
+  border-radius: 9px;
+  background: #fff;
+  color: #63836e;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+.category-picker button span { font-size: 13px; color: #425f4c; font-weight: 400; }
+.category-picker button:hover { background: #f4f9f5; border-color: #a6c6b2; }
+.category-picker button.selected { background: #f0f8f2; border-color: #43865c; color: #33734b; }
+.category-picker .category-check { position: absolute; right: 6px; top: 6px; color: #2e8350; }
+
+/* Page replacement is intentional; regular quantity edits keep the same DOM and do not replay it. */
+.main-content { animation: drink-page-enter 320ms cubic-bezier(.2, 0, 0, 1); }
+.recipe-body { animation: drink-content-enter 300ms cubic-bezier(.2, 0, 0, 1); }
+.modal-content[data-state='open'] { animation: drink-dialog-enter 360ms cubic-bezier(.16, 1, .3, 1); }
+.modal-content[data-state='closed'] { animation: drink-dialog-exit 180ms ease-out; pointer-events: none; }
+.modal-overlay[data-state='open'] { animation: drink-overlay-enter 240ms ease-out; }
+.modal-overlay[data-state='closed'] { animation: drink-overlay-exit 180ms ease-out; pointer-events: none; }
+@keyframes drink-page-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes drink-content-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes drink-dialog-enter { from { opacity: 0; transform: translate(-50%, calc(-50% + 26px)) scale(.96); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes drink-dialog-exit { from { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(-50%, calc(-50% - 10px)) scale(.98); } }
+@keyframes drink-overlay-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drink-overlay-exit { from { opacity: 1; } to { opacity: 0; } }
+
+@media (min-width: 1500px) {
+  .drink-vessel { width: 148px; flex-basis: 148px; }
+  .mix-legend > span { font-size: 13px; }
+  .mix-legend small { font-size: 12px; }
+  .main-content::before { width: 215px; height: 170px; }
+}
+@media (max-width: 1180px) {
+  .main-content::before { left: 49%; width: 155px; top: -38px; opacity: .65; }
+  .account-profile { gap: 7px; }
+  .account-button .account-status { font-size: 12px; }
+  .account-button .avatar { width: 40px; height: 40px; }
+  .drink-vessel { width: 119px; flex-basis: 119px; }
+  .mix-legend > span { font-size: 11px; }
+}
+@media (min-width: 761px) and (max-width: 1020px) {
+  .composition { margin-top: 0; }
+  .mix-chart { flex-direction: column; align-items: center; }
+  .mix-legend { align-self: stretch; gap: 9px; }
+  .drink-vessel { max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .main-content::before { display: none; }
+  .jasmine-corner { width: 125px; top: -49px; right: 57px; opacity: .58; }
+  .jasmine-lower { display: none; }
+  .account-button { width: auto; padding: 0; min-height: 0; }
+  .account-button .avatar { width: 36px; height: 36px; }
+  .account-button .account-status, .account-profile > svg { display: none; }
+  .composition { margin-top: 24px; }
+  .mix-chart { gap: 23px; justify-content: center; }
+  .drink-vessel { width: 143px; flex-basis: 143px; max-width: 51%; }
+  .mix-legend { flex: 0 1 auto; }
+  .mix-legend > span { font-size: 12px; }
+  .mix-legend small { font-size: 11px; }
+  .steps-list li { display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 10px 12px; }
+  .steps-list li > div { grid-column: 2; justify-content: flex-start; gap: 17px; }
+  .category-picker { gap: 8px; }
+  .category-picker button { min-height: 77px; }
+  .category-picker button span { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-content, .recipe-body, .modal-content[data-state='open'], .modal-overlay[data-state='open'] { animation: drink-overlay-enter 150ms linear !important; }
+  .modal-content[data-state='closed'], .modal-overlay[data-state='closed'] { animation: drink-overlay-exit 150ms linear !important; }
+}

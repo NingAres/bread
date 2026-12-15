@@ -7,11 +7,12 @@ import type { Ingredient, Part, PreRecipe, Recipe, Step, Trial, Unit } from './m
 import type { Workspace } from './domain/workspace';
 import { displayNotes } from './domain/examples';
 import { MaterialIcon } from './MaterialIcon';
+import { parseSteps } from './domain/recognition';
 
 export const uid = () => crypto.randomUUID();
 const nullable = (value:string) => value.trim()==='' ? null : Number(value);
 /** 表单统一等待持久化提交；失败留在表单并展示原因，不清空用户草稿。 */
-function EditorForm({children,onSave,onCancel,label='保存'}:{children:ReactNode;onSave:()=>Promise<void>;onCancel:()=>void;label?:string}) {
+export function EditorForm({children,onSave,onCancel,label='保存'}:{children:ReactNode;onSave:()=>Promise<void>;onCancel:()=>void;label?:string}) {
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{await onSave();}catch(e){setError(e instanceof Error?e.message:'保存失败，请重试');}finally{setBusy(false);}}
   return <form className="editor-form" onSubmit={e=>void submit(e)}>{children}{error&&<p role="alert" className="form-error">{error}</p>}<footer className="modal-actions"><button type="button" className="secondary" onClick={onCancel} disabled={busy}>取消</button><button className="primary" disabled={busy}>{busy?'保存中…':label}</button></footer></form>;
@@ -66,7 +67,7 @@ export function MaterialSummary({item}:{item:Source}) {
     <span className="library-copy"><strong>{item.name}</strong>{category!==item.name&&<small>{category}</small>}<span className="material-detail">{detail}</span></span></>;
 }
 
-function SourceCards<T extends Source>({items,current,onPick}:{items:T[];current?:T;onPick:(item:T)=>void}) {
+export function SourceCards<T extends Source>({items,current,onPick}:{items:T[];current?:T;onPick:(item:T)=>void}) {
   const [query,setQuery]=useState(''),[filter,setFilter]=useState('全部');
   const groups=['全部',...new Set(items.map(sourceCategory))];
   const shown=items.filter(item=>(filter==='全部'||sourceCategory(item)===filter)&&
@@ -142,8 +143,16 @@ export function BaseEditor({base,library,onSave,onCancel}:{base?:PreRecipe;libra
 }
 export function StepsEditor({recipe,onSave,onCancel}:{recipe:Recipe;onSave:(steps:Step[])=>Promise<void>;onCancel:()=>void}){
   const [steps,setSteps]=useState(recipe.steps);
+  return <EditorForm onCancel={onCancel} onSave={()=>onSave(steps)}><StepFields steps={steps} setSteps={setSteps}/></EditorForm>;
+}
+export function StepFields({steps,setSteps}:{steps:Step[];setSteps:(steps:Step[])=>void}){
+  const [text,setText]=useState('');
   function update(id:string,patch:Partial<Step>){setSteps(steps.map(step=>step.id===id?{...step,...patch}:step));}
-  return <EditorForm onCancel={onCancel} onSave={()=>onSave(steps)}>{steps.map((step,index)=><div className="step-editor" key={step.id}><div className="section-heading"><strong>步骤 {index+1}</strong><button type="button" className="icon-button danger" aria-label={`删除步骤${index+1}`} onClick={()=>setSteps(steps.filter(s=>s.id!==step.id))}><IconTrash size={18}/></button></div><Field label="操作内容"><textarea rows={2} required maxLength={3000} value={step.text} onChange={e=>update(step.id,{text:e.target.value})}/></Field><div className="form-grid"><Field label="时间（分钟）"><input type="number" min="0" step="any" value={step.minutes??''} onChange={e=>update(step.id,{minutes:nullable(e.target.value)})}/></Field><Field label="温度（°C）"><input type="number" min="0" max="300" step="any" value={step.temperature??''} onChange={e=>update(step.id,{temperature:nullable(e.target.value)})}/></Field></div></div>)}<button className="add-row" type="button" onClick={()=>setSteps([...steps,{id:uid(),text:'',minutes:null,temperature:null}])}><IconPlus size={18}/>添加制作步骤</button></EditorForm>;
+  return <><details className="details"><summary>粘贴制作步骤</summary>
+    <Field label="操作流程"><textarea rows={3} maxLength={10000} placeholder={'85℃ 泡茶 5 分钟\n加冰摇匀 15 秒'} value={text}
+      ref={el=>el?.setCustomValidity(text.trim()?'请先识别并追加，或清空这段文字。':'')} onChange={e=>setText(e.target.value)}/></Field>
+    <button type="button" className="text-button" disabled={!text.trim()} onClick={()=>{setSteps([...steps,...parseSteps(text)]);setText('');}}>识别并追加</button>
+  </details>{steps.map((step,index)=><div className="step-editor" key={step.id}><div className="section-heading"><strong>步骤 {index+1}</strong><button type="button" className="icon-button danger" aria-label={`删除步骤${index+1}`} onClick={()=>setSteps(steps.filter(s=>s.id!==step.id))}><IconTrash size={18}/></button></div><Field label="操作内容"><textarea rows={2} required maxLength={3000} value={step.text} onChange={e=>update(step.id,{text:e.target.value})}/></Field><div className="form-grid"><Field label="时间（分钟）"><input type="number" min="0" step="any" value={step.minutes??''} onChange={e=>update(step.id,{minutes:nullable(e.target.value)})}/></Field><Field label="温度（°C）"><input type="number" min="0" max="300" step="any" value={step.temperature??''} onChange={e=>update(step.id,{temperature:nullable(e.target.value)})}/></Field></div></div>)}<button className="add-row" type="button" onClick={()=>setSteps([...steps,{id:uid(),text:'',minutes:null,temperature:null}])}><IconPlus size={18}/>添加制作步骤</button></>;
 }
 export function TrialEditor({recipe,workspace,onSave,onCancel}:{recipe:Recipe;workspace:Workspace;onSave:(trial:Trial)=>Promise<void>;onCancel:()=>void}){
   const [date,setDate]=useState(new Date().toLocaleDateString('en-CA')),[score,setScore]=useState(4),[notes,setNotes]=useState(''),[changes,setChanges]=useState('');

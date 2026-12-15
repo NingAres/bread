@@ -9,6 +9,7 @@ import type { Ingredient, Part, PreRecipe, Recipe, Trial } from './model';
 import type { Workspace } from './domain/workspace';
 import { exampleWorkspace, displayNotes } from './domain/examples';
 import { IngredientEditor, RecipeEditor, PartEditor, BaseEditor, StepsEditor, TrialEditor, MaterialSummary, uid } from './Editors';
+import { NewRecipe } from './NewRecipe';
 import { MaterialIcon } from './MaterialIcon';
 import { DrinkGlass, compositionColor } from './DrinkGlass';
 import './app.css';
@@ -29,14 +30,20 @@ export default function App(){
   const visible=recipes.filter(r=>(filter==='全部'||r.category===filter)&&r.name.toLowerCase().includes(search.toLowerCase()));
   const status=cloud.saving?'保存中…':cloud.envelope!.conflicts.length?'有版本冲突':!cloud.online?'离线 · 本机已保存':cloud.needsLogin?'需重新登录':cloud.syncing?'同步中…':cloud.owner?(cloud.envelope!.dirty?'待同步':'已同步'):'本机已保存';
   async function edit(transform:(w:Workspace)=>Workspace,close=true){await runtime.edit(transform);if(close)setModal(null);}
-  async function saveRecipe(r:Recipe){await edit(w=>({...w,recipes:w.recipes.some(i=>i.id===r.id)?w.recipes.map(i=>i.id===r.id?r:i):[...w.recipes,r]}));setSelected(r.id);setView('recipes');setMobileDetail(true);}
+  async function saveRecipe(r:Recipe,additions:Ingredient[]=[]){
+    await edit(w=>({...w,library:[...w.library,...additions],recipes:w.recipes.some(i=>i.id===r.id)?w.recipes.map(i=>i.id===r.id?r:i):[...w.recipes,r]}));
+    if(!recipes.some(i=>i.id===r.id)){setTab('parts');setSearch('');setFilter('全部');}
+    setSelected(r.id);setView('recipes');setMobileDetail(true);
+  }
   async function updateRecipe(transform:(r:Recipe)=>Recipe,close=true){if(!recipe)return;await edit(w=>({...w,recipes:w.recipes.map(r=>r.id===recipe.id?transform(r):r)}),close);}
   function report(action:()=>Promise<unknown>){void action().catch(runtime.report);}
   function nav(next:typeof view){setView(next);setSearch('');setFilter('全部');setMobileDetail(false);}
   async function loadExample(){const example=exampleWorkspace();await edit(w=>({...w,library:[...w.library,...example.library.filter(i=>!w.library.some(m=>m.id===i.id))],preRecipes:[...w.preRecipes,...example.preRecipes.filter(i=>!w.preRecipes.some(m=>m.id===i.id))],recipes:[...w.recipes,...example.recipes.filter(i=>!w.recipes.some(m=>m.id===i.id))]}),false);setSelected(example.recipes[0].id);setView('recipes');setMobileDetail(true);}
   let editor:ReactNode=null,title='';
   const cancel=()=>setModal(null);
-  if(modal?.kind==='recipe'){title=modal.id?'编辑配方':'新建饮品配方';editor=<RecipeEditor recipe={recipes.find(r=>r.id===modal.id)} onCancel={cancel} onSave={saveRecipe}/>;}
+  if(modal?.kind==='recipe'){title=modal.id?'编辑配方':'新建饮品配方';editor=modal.id
+    ?<RecipeEditor recipe={recipes.find(r=>r.id===modal.id)} onCancel={cancel} onSave={saveRecipe}/>
+    :<NewRecipe workspace={workspace} onCancel={cancel} onSave={saveRecipe}/>;}
   if(modal?.kind==='material'){title=modal.id?'编辑原料':'添加原料';editor=<IngredientEditor item={library.find(i=>i.id===modal.id)} onCancel={cancel} onSave={item=>edit(w=>({...w,library:w.library.some(i=>i.id===item.id)?w.library.map(i=>i.id===item.id?item:i):[...w.library,item]}))}/>;}
   if(modal?.kind==='base'){title=modal.id?'编辑茶底与预制配方':'新建茶底与预制配方';editor=<BaseEditor base={preRecipes.find(i=>i.id===modal.id)} library={library} onCancel={cancel} onSave={item=>edit(w=>({...w,preRecipes:w.preRecipes.some(i=>i.id===item.id)?w.preRecipes.map(i=>i.id===item.id?item:i):[...w.preRecipes,item]}))}/>;}
   if(modal?.kind==='part'&&recipe){title=modal.id?'调整用量':'添加组成';editor=<PartEditor part={recipe.items.find(i=>i.id===modal.id)} workspace={workspace} onCancel={cancel} onSave={item=>updateRecipe(r=>({...r,items:r.items.some(i=>i.id===item.id)?r.items.map(i=>i.id===item.id?item:i):[...r.items,item]}))}/>;}

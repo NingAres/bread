@@ -1,5 +1,12 @@
 # 饮品首版验证
 
+## 2026-12-15 [Added] 快速识别
+
+- `src/App.tsx:33`、`src/NewRecipe.tsx:1`、`src/Editors.tsx:145`、`src/recognition.css:1` 接入校对和步骤追加。`src/domain/recognition.ts:1` 与 `src/domain/recognition.test.ts:1` 覆盖合量、单位、原料与茶底引用、步骤和工作区校验。
+- `npm test` 73/73，`npm run build:drink` 通过。内置浏览器实测满杯红玉石榴 5 项、果茶、缺单位提示、0 步；另加做法识别 85℃／5 分钟、15 秒。仅预览，未写入用户库，未验真机及线上同步，未发布。
+
+## 首版记录
+
 日期：2026-12-09。状态：用户两轮UI反馈后明确授权发布，当前版本已上线；以下历史验证边界保留，生产结果见本次发布段落。
 
 ## 已验证

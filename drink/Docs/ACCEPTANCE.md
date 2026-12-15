@@ -1,5 +1,10 @@
 # 饮品首版验证
 
+## 2026-12-15 [Changed] 分类卡片和快速识别校对
+
+- `src/CategoryPicker.tsx:1`、`src/category-picker.css:1`、`src/MaterialIcon.tsx:1` 共用图标和卡片；`src/Editors.tsx:37`、`src/NewRecipe.tsx:43`、`src/recognition.css:5` 接入分类与紧凑配方行。
+- 内置浏览器桌面验证 6 个饮品类别、8 个原料分类，水果切换为风味配料再改回，Esc 仅关闭下拉并恢复原行焦点，未保存示例。73 项测试和饮品构建通过。未验真机，未发布。
+
 ## 2026-12-15 [Added] 快速识别
 
 - `src/App.tsx:33`、`src/NewRecipe.tsx:1`、`src/Editors.tsx:145`、`src/recognition.css:1` 接入校对和步骤追加。`src/domain/recognition.ts:1` 与 `src/domain/recognition.test.ts:1` 覆盖合量、单位、原料与茶底引用、步骤和工作区校验。

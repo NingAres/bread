@@ -1,0 +1,20 @@
+.category-trigger {
+  display:flex; align-items:center; gap:8px; min-width:0; min-height:44px; padding:8px 12px;
+  border:0; border-radius:12px; background:#edf5ee; color:#28583f; font-size:14px; font-weight:550;
+  transition:background .18s;
+}
+.category-trigger:hover,.category-trigger[aria-expanded=true] { background:#dfefe3; }
+.category-trigger svg { flex:none; }
+.category-trigger svg + span + svg { margin-left:auto; opacity:.75; transition:transform .2s; }
+.category-trigger[aria-expanded=true] svg + span + svg { transform:rotate(180deg); }
+.category-popover {
+  position:fixed; inset:auto; margin:0; padding:10px; width:min(364px,calc(100vw - 20px)); max-height:calc(100dvh - 16px);
+  border:1px solid #dce8df; border-radius:18px; background:white; box-shadow:0 10px 36px #12352124,0 2px 6px #1235210a;
+  pointer-events:auto;
+}
+.category-popover:popover-open { animation:category-open .18s ease-out; }
+.category-popover .category-picker { gap:5px; }
+.category-popover .category-picker button { border:0; min-height:74px; gap:5px; padding:10px 1px; border-radius:11px; }
+.category-popover .category-picker button span { font-size:12px; white-space:nowrap; }
+.category-popover .category-picker button:focus-visible { outline:2px solid #43865c; outline-offset:-2px; }
+@keyframes category-open { from { opacity:0; transform:translateY(-4px) scale(.985); } }

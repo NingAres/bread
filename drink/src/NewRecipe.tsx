@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { IconScan, IconTrash } from '@tabler/icons-react';
-import { EditorForm, Field, MaterialSummary, RecipeEditor, SourceDialog, StepFields, UnitSelect, uid } from './Editors';
+import { IconScan, IconTrash, IconArrowsExchange, IconPencil, IconMinus, IconPlus } from '@tabler/icons-react';
+import { EditorForm, Field, RecipeEditor, SourceDialog, StepFields, UnitSelect, uid } from './Editors';
 import { recognize, resolveRows } from './domain/recognition';
 import type { Row } from './domain/recognition';
 import type { Workspace } from './domain/workspace';
 import { categories, drinkTypes } from './model';
 import type { Ingredient, Recipe } from './model';
+import { CategoryPicker } from './CategoryPicker';
 import { MaterialIcon } from './MaterialIcon';
 import './recognition.css';
 
@@ -22,7 +23,7 @@ export function NewRecipe({workspace,onSave,onCancel}:Props){
   }
   return <>
     <div className="recognition-tabs">
-      <button type="button" aria-pressed={!quick} onClick={()=>setQuick(false)}>手动填写</button>
+      <button type="button" aria-pressed={!quick} onClick={()=>setQuick(false)}><IconPencil size={18}/>手动填写</button>
       <button type="button" aria-pressed={quick} onClick={()=>setQuick(true)}><IconScan size={18}/>快速识别</button>
     </div>
     <div hidden={quick}><RecipeEditor onSave={onSave} onCancel={onCancel}/></div>
@@ -39,35 +40,42 @@ export function NewRecipe({workspace,onSave,onCancel}:Props){
       const {items,additions}=resolveRows(draft.rows);
       await onSave({id:uid(),name:draft.name.trim(),category:draft.category,cups,items,steps:draft.steps,notes:text,trials:[]},additions);
     }}>
-      <div className="section-heading"><strong>校对配方</strong><button type="button" className="text-button" onClick={()=>{setDraft(undefined);setPicking(undefined);}}>修改原文</button></div>
-      <Field label="配方名称"><input required maxLength={80} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></Field>
-      <div className="form-grid">
-        <Field label="饮品类别"><select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value as Recipe['category']})}>{drinkTypes.map(t=><option key={t}>{t}</option>)}</select></Field>
-        <Field label="制作杯数"><input type="number" min={1} max={10000} required value={cups||''} onChange={e=>setCups(Number(e.target.value))}/></Field>
+      <div className="review-header">
+        <input aria-label="配方名称" placeholder="配方名称" required maxLength={80} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/>
+        <button type="button" className="text-button" onClick={()=>{setDraft(undefined);setPicking(undefined);}}>修改原文</button>
+        <CategoryPicker label="饮品类别" options={drinkTypes} value={draft.category} onChange={category=>setDraft({...draft,category})}/>
+        <div className="review-cups">
+          <button type="button" aria-label="减少一杯" disabled={cups<=1} onClick={()=>setCups(cups-1)}><IconMinus size={16}/></button>
+          <input aria-label="制作杯数" type="number" min={1} max={10000} required value={cups||''} onChange={e=>setCups(Number(e.target.value))}/>杯
+          <button type="button" aria-label="增加一杯" disabled={cups>=10000} onClick={()=>setCups(cups+1)}><IconPlus size={16}/></button>
+        </div>
       </div>
       {draft.skipped.length>0&&<span className="form-error">未识别：{draft.skipped.join('、')}。请修改原文或在保存后补充。</span>}
-      <strong>配方组成 · {draft.rows.length} 项</strong>
+      <div className="review-heading"><strong>配方组成</strong><span>{draft.rows.length} 项</span></div>
       <div className="recognized-list">{draft.rows.map((row,i)=>{
         const source=row.source;
         const current=source&&('ingredientId' in source?workspace.library.find(r=>r.id===source.ingredientId):workspace.preRecipes.find(r=>r.id===source.preRecipeId));
         return <div className="recognized-item" key={i}>
           <div className="recognized-row">
-            {current?<button type="button" className="library-main source-card" onClick={()=>setPicking(i)}><MaterialSummary item={current}/></button>:
-              <div className="recognized-name"><MaterialIcon category={row.category} size={23}/><input aria-label={`原料${i+1}`} required maxLength={80} value={row.name} onChange={e=>update(i,{name:e.target.value})}/></div>}
-            <div className="quantity-input"><input aria-label={`第${i+1}项用量`} required type="number" min="0.001" step="any" value={row.amount} onChange={e=>update(i,{amount:e.target.value})}/><UnitSelect value={row.unit} onChange={unit=>update(i,{unit,inferred:false})}/></div>
+            {current?<button type="button" className="recognized-name matched-source" aria-haspopup="dialog" title="更换原料或茶底" onClick={()=>setPicking(i)}>
+              <span className="category-trigger"><MaterialIcon category={'category' in current?current.category:'预制配方'} size={21}/>{'category' in current?current.category:'预制配方'}</span>
+              <strong>{current.name}</strong><IconArrowsExchange size={18}/>
+            </button>:
+              <div className="recognized-name">
+                <CategoryPicker label={`第${i+1}项分类`} options={categories} value={row.category} onChange={category=>update(i,{category})}/>
+                <input aria-label={`原料${i+1}`} required maxLength={80} value={row.name} onChange={e=>update(i,{name:e.target.value})}/>
+                {!!sources.length&&<button type="button" className="icon-button" aria-label={`为${row.name}选原料或茶底`} title="选原料或茶底" aria-haspopup="dialog" onClick={()=>setPicking(i)}><IconArrowsExchange size={18}/></button>}
+              </div>}
+            <div className="review-quantity"><input aria-label={`第${i+1}项用量`} required type="number" min="0.001" step="any" value={row.amount} onChange={e=>update(i,{amount:e.target.value})}/><UnitSelect value={row.unit} onChange={unit=>update(i,{unit,inferred:false})}/></div>
             <button type="button" className="icon-button danger" aria-label={`移除第${i+1}项`} onClick={()=>{setPicking(undefined);setDraft({...draft,rows:draft.rows.filter((_,j)=>i!==j)});}}><IconTrash size={17}/></button>
           </div>
-          <div className="recognized-options">
-            {!current&&<label>新增至<select aria-label={`第${i+1}项分类`} value={row.category} onChange={e=>update(i,{category:e.target.value as Row['category']})}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}
-            {!!sources.length&&<button type="button" className="text-button" aria-haspopup="dialog" onClick={()=>setPicking(i)}>{current?'更换':'选原料或茶底'}</button>}
-            {row.inferred&&<span>原文缺单位，暂按 g</span>}
-          </div>
+          {row.inferred&&<div className="review-warning">原文缺单位，暂按 g</div>}
           <SourceDialog open={picking===i} onClose={()=>setPicking(undefined)} items={sources} current={current} onPick={item=>{
             update(i,{source:'category' in item?{ingredientId:item.id}:{preRecipeId:item.id}});setPicking(undefined);
           }}>{current&&<button type="button" className="text-button" onClick={()=>{update(i,{source:undefined});setPicking(undefined);}}>作为新原料</button>}</SourceDialog>
         </div>;
       })}</div>
-      <strong>制作方法 · {draft.steps.length} 步</strong>
+      <div className="review-heading"><strong>制作方法</strong><span>{draft.steps.length} 步</span></div>
       <StepFields steps={draft.steps} setSteps={steps=>setDraft({...draft,steps})}/>
       <details className="details"><summary>原文（存入配方备注）</summary><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{text}</p></details>
     </EditorForm>)}

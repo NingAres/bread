@@ -7,6 +7,7 @@ import type { Ingredient, Part, PreRecipe, Recipe, Step, Trial, Unit } from './m
 import type { Workspace } from './domain/workspace';
 import { displayNotes } from './domain/examples';
 import { MaterialIcon } from './MaterialIcon';
+import { CategoryCards, CategoryPicker } from './CategoryPicker';
 import { parseSteps } from './domain/recognition';
 
 export const uid = () => crypto.randomUUID();
@@ -28,21 +29,12 @@ export function Field({label,children}:{label:string;children:ReactNode}){
   return <div className="field"><span>{label}</span>{Children.map(children,nameControl)}</div>;
 }
 export function UnitSelect({value,onChange}:{value:Unit;onChange:(v:Unit)=>void}){return <select aria-label="单位" value={value} onChange={e=>onChange(e.target.value as Unit)}>{units.map(unit=><option key={unit}>{unit}</option>)}</select>;}
-/** 图标分类卡片支持点击、Tab 与方向键，保存值仍沿用原料库分类字段。 */
-function CategoryPicker({value,onChange}:{value:Ingredient['category'];onChange:(value:Ingredient['category'])=>void}) {
-  return <div className="category-picker" role="radiogroup" aria-label="原料分类">{categories.map((category,index)=><button type="button" role="radio" aria-checked={value===category} tabIndex={value===category?0:-1} className={value===category?'selected':''} key={category} onClick={()=>onChange(category)} onKeyDown={event=>{
-    const direction=event.key==='ArrowRight'||event.key==='ArrowDown'?1:event.key==='ArrowLeft'||event.key==='ArrowUp'?-1:0;
-    if(!direction&&event.key!=='Home'&&event.key!=='End')return;
-    event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?categories.length-1:(index+direction+categories.length)%categories.length;
-    onChange(categories[next]);event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
-  }}><MaterialIcon category={category} size={27}/><span>{category}</span>{value===category&&<IconCircleCheckFilled className="category-check" size={17} aria-hidden="true"/>}</button>)}</div>;
-}
 export function IngredientEditor({item,onSave,onCancel}:{item?:Ingredient;onSave:(item:Ingredient)=>Promise<void>;onCancel:()=>void}) {
   const [name,setName]=useState(item?.name??''),[category,setCategory]=useState(item?.category??categories[0]);
   const [amount,setAmount]=useState(item?.packageAmount?.toString()??''),[price,setPrice]=useState(item?.packagePrice?.toString()??''),[unit,setUnit]=useState<Unit>(item?.packageUnit??'g'),[density,setDensity]=useState(item?.density?.toString()??'');
   return <EditorForm onCancel={onCancel} onSave={()=>onSave({id:item?.id??uid(),name:name.trim(),category,packageAmount:nullable(amount),packagePrice:nullable(price),packageUnit:unit,density:nullable(density)})}>
     <Field label="原料名称"><input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field>
-    <div className="field"><span>原料分类</span><CategoryPicker value={category} onChange={setCategory}/></div>
+    <Field label="原料分类"><CategoryCards label="原料分类" options={categories} value={category} onChange={setCategory}/></Field>
     <div className="form-grid"><Field label="采购价格（元）"><input type="number" min="0" step="any" placeholder="待补" value={price} onChange={e=>setPrice(e.target.value)}/></Field><Field label="包装净含量"><div className="quantity-input"><input type="number" min="0.001" step="any" placeholder="待补" value={amount} onChange={e=>setAmount(e.target.value)}/><UnitSelect value={unit} onChange={setUnit}/></div></Field></div>
     <details className="details"><summary>质量与体积换算</summary><Field label="每 mL 对应克数（g/mL）"><input type="number" min="0.00001" max="100" step="any" placeholder="仅在 g 与体积混用时填写" value={density} onChange={e=>setDensity(e.target.value)}/></Field></details>
   </EditorForm>;
@@ -50,7 +42,12 @@ export function IngredientEditor({item,onSave,onCancel}:{item?:Ingredient;onSave
 export function RecipeEditor({recipe,onSave,onCancel}:{recipe?:Recipe;onSave:(item:Recipe)=>Promise<void>;onCancel:()=>void}){
   const [name,setName]=useState(recipe?.name??''),[category,setCategory]=useState(recipe?.category??drinkTypes[1]),[cups,setCups]=useState(recipe?.cups??1),[notes,setNotes]=useState(recipe?displayNotes(recipe):'');
   return <EditorForm onCancel={onCancel} onSave={()=>onSave(recipe?{...recipe,name:name.trim(),category,notes}:{id:uid(),name:name.trim(),category,cups,notes,items:[],steps:[],trials:[]})}>
-    <Field label="配方名称"><input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field><div className="form-grid"><Field label="饮品类别"><select value={category} onChange={e=>setCategory(e.target.value as Recipe['category'])}>{drinkTypes.map(type=><option key={type}>{type}</option>)}</select></Field>{!recipe&&<Field label="制作杯数"><input type="number" min="1" max="10000" step="1" required value={cups} onChange={e=>setCups(Number(e.target.value))}/></Field>}</div><Field label="配方备注"><textarea rows={3} maxLength={10000} value={notes} onChange={e=>setNotes(e.target.value)}/></Field>
+    <Field label="配方名称"><input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field>
+    <div className="form-grid">
+      <Field label="饮品类别"><CategoryPicker label="饮品类别" options={drinkTypes} value={category} onChange={setCategory}/></Field>
+      {!recipe&&<Field label="制作杯数"><input type="number" min="1" max="10000" step="1" required value={cups} onChange={e=>setCups(Number(e.target.value))}/></Field>}
+    </div>
+    <Field label="配方备注"><textarea rows={3} maxLength={10000} value={notes} onChange={e=>setNotes(e.target.value)}/></Field>
   </EditorForm>;
 }
 type Source = Ingredient | PreRecipe;

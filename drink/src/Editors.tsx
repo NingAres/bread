@@ -90,6 +90,21 @@ export function SourceCards<T extends Source>({items,current,onPick}:{items:T[];
   </div>;
 }
 
+export function SourceDialog<T extends Source>({open,onClose,items,current,onPick,children,title='选择原料或茶底'}:{
+  open:boolean;onClose:()=>void;items:T[];current?:T;onPick:(item:T)=>void;children?:ReactNode;title?:string;
+}){
+  return <Dialog.Root open={open} onOpenChange={value=>{if(!value)onClose();}}>
+    <Dialog.Portal><Dialog.Overlay className="modal-overlay picker-overlay"/>
+      <Dialog.Content className="modal-content picker-dialog" aria-describedby={undefined}>
+        <Dialog.Title>{title}</Dialog.Title>
+        <Dialog.Close type="button" className="modal-close icon-button" aria-label="关闭选料">×</Dialog.Close>
+        <SourceCards items={items} current={current} onPick={onPick}/>
+        {children}
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>;
+}
+
 export function PartEditor({part,workspace,onSave,onCancel}:{part?:Part;workspace:Workspace;onSave:(item:Part)=>Promise<void>;onCancel:()=>void}){
 // 采购资料由原料库统一维护；这里只保存引用和用量。茶底按实际产量分摊成本。
   const items=[...workspace.preRecipes,...workspace.library];
@@ -102,11 +117,14 @@ export function PartEditor({part,workspace,onSave,onCancel}:{part?:Part;workspac
     if(!current||choosing)throw new Error('请选择原料或茶底');
     return onSave({id:part?.id??uid(),...('category' in current?{ingredientId:current.id}:{preRecipeId:current.id}),amount:Number(amount),unit});
   }}>
-    {choosing||!current ? <SourceCards items={items} current={current} onPick={item=>{
+    <button type="button" className="library-main source-card" aria-haspopup="dialog" onClick={()=>setChoosing(true)}>
+      {current?<><MaterialSummary item={current}/><span className="change-source">更换</span></>:'选择原料或茶底'}
+    </button>
+    <SourceDialog open={choosing} onClose={()=>setChoosing(false)} items={items} current={current} onPick={item=>{
       if(current!==item)setUnit('category' in item?item.packageUnit:item.yieldUnit);
       setKey(sourceKey(item));setChoosing(false);
       requestAnimationFrame(()=>{quantity.current?.focus();quantity.current?.select();});
-    }}/> : <button type="button" className="library-main source-card" onClick={()=>setChoosing(true)}><MaterialSummary item={current}/>更换</button>}
+    }}/>
     <Field label="用量"><div className="quantity-input"><input ref={quantity} autoFocus={!!part} type="number" min="0.001" step="any" required value={amount} onChange={e=>setAmount(e.target.value)}/><UnitSelect value={unit} onChange={setUnit}/></div></Field>
   </EditorForm>;
 }
@@ -125,34 +143,42 @@ export function BaseEditor({base,library,onSave,onCancel}:{base?:PreRecipe;libra
         <button type="button" className="icon-button danger" aria-label={`移除第${index+1}项原料`} onClick={()=>setParts(parts.filter((_,j)=>j!==index))}><IconTrash size={18}/></button>
       </div>;
     })}<button className="add-row" type="button" disabled={!library.length} onClick={()=>setPicking(parts.length)}><IconPlus size={18}/>添加投入原料</button>{!library.length&&<p className="muted">请先添加原料</p>}</div>
-    <Dialog.Root open={picking!==null} onOpenChange={open=>{if(!open)setPicking(null);}}>
-      <Dialog.Portal><Dialog.Overlay className="modal-overlay picker-overlay"/><Dialog.Content className="modal-content picker-dialog" aria-describedby={undefined}>
-        <Dialog.Title>选择投入原料</Dialog.Title>
-        <Dialog.Close type="button" className="modal-close icon-button" aria-label="关闭选料">×</Dialog.Close>
-        <SourceCards items={library} current={library.find(item=>item.id===parts[picking??-1]?.ingredientId)} onPick={item=>{
+    <SourceDialog title="选择投入原料" open={picking!==null} onClose={()=>setPicking(null)}
+        items={library} current={library.find(item=>item.id===parts[picking??-1]?.ingredientId)} onPick={item=>{
           if(picking===null)return;
           const next=[...parts],old=next[picking];
           if(old?.ingredientId!==item.id)next[picking]={ingredientId:item.id,amount:old?.amount??0,unit:item.packageUnit};
           setParts(next);setPicking(null);
         }}/>
-      </Dialog.Content></Dialog.Portal>
-    </Dialog.Root>
     <Field label="实际产量"><div className="quantity-input"><input type="number" min="0.001" step="any" placeholder="实测产量" value={output} onChange={e=>setOutput(e.target.value)}/><UnitSelect value={unit} onChange={setUnit}/></div></Field>
     <Field label="泡制备注"><textarea rows={2} maxLength={10000} value={notes} onChange={e=>setNotes(e.target.value)}/></Field><details className="details"><summary>茶底质量与体积换算</summary><Field label="每 mL 对应克数（g/mL）"><input type="number" min="0.00001" max="100" step="any" value={density} onChange={e=>setDensity(e.target.value)}/></Field></details>
   </EditorForm>;
 }
-export function StepsEditor({recipe,onSave,onCancel}:{recipe:Recipe;onSave:(steps:Step[])=>Promise<void>;onCancel:()=>void}){
-  const [steps,setSteps]=useState(recipe.steps);
-  return <EditorForm onCancel={onCancel} onSave={()=>onSave(steps)}><StepFields steps={steps} setSteps={setSteps}/></EditorForm>;
+export function StepsEditor({step,onSave,onCancel}:{step?:Step;onSave:(steps:Step[])=>Promise<void>;onCancel:()=>void}){
+  const [steps,setSteps]=useState<Step[]>(()=>[step??{id:uid(),text:'',minutes:null,temperature:null}]);
+  return <EditorForm onCancel={onCancel} onSave={()=>{
+    if(!steps.length||steps.some(s=>!s.text.trim()))throw new Error('请填写操作内容');
+    return onSave(steps);
+  }}><StepFields single={!!step} steps={steps} setSteps={setSteps}/></EditorForm>;
 }
-export function StepFields({steps,setSteps}:{steps:Step[];setSteps:(steps:Step[])=>void}){
+export function StepFields({steps,setSteps,single=false}:{steps:Step[];setSteps:(steps:Step[])=>void;single?:boolean}){
   const [text,setText]=useState('');
   function update(id:string,patch:Partial<Step>){setSteps(steps.map(step=>step.id===id?{...step,...patch}:step));}
-  return <><details className="details"><summary>粘贴制作步骤</summary>
+  return <>{!single&&<details className="details"><summary>粘贴制作步骤</summary>
     <Field label="操作流程"><textarea rows={3} maxLength={10000} placeholder={'85℃ 泡茶 5 分钟\n加冰摇匀 15 秒'} value={text}
       ref={el=>el?.setCustomValidity(text.trim()?'请先识别并追加，或清空这段文字。':'')} onChange={e=>setText(e.target.value)}/></Field>
-    <button type="button" className="text-button" disabled={!text.trim()} onClick={()=>{setSteps([...steps,...parseSteps(text)]);setText('');}}>识别并追加</button>
-  </details>{steps.map((step,index)=><div className="step-editor" key={step.id}><div className="section-heading"><strong>步骤 {index+1}</strong><button type="button" className="icon-button danger" aria-label={`删除步骤${index+1}`} onClick={()=>setSteps(steps.filter(s=>s.id!==step.id))}><IconTrash size={18}/></button></div><Field label="操作内容"><textarea rows={2} required maxLength={3000} value={step.text} onChange={e=>update(step.id,{text:e.target.value})}/></Field><div className="form-grid"><Field label="时间（分钟）"><input type="number" min="0" step="any" value={step.minutes??''} onChange={e=>update(step.id,{minutes:nullable(e.target.value)})}/></Field><Field label="温度（°C）"><input type="number" min="0" max="300" step="any" value={step.temperature??''} onChange={e=>update(step.id,{temperature:nullable(e.target.value)})}/></Field></div></div>)}<button className="add-row" type="button" onClick={()=>setSteps([...steps,{id:uid(),text:'',minutes:null,temperature:null}])}><IconPlus size={18}/>添加制作步骤</button></>;
+    <button type="button" className="text-button" disabled={!text.trim()} onClick={()=>{
+      const parsed=parseSteps(text);
+      const blank=steps.length===1&&!steps[0].text&&steps[0].minutes===null&&steps[0].temperature===null;
+      if(parsed.length){setSteps(blank?parsed:[...steps,...parsed]);setText('');}
+    }}>识别并追加</button>
+  </details>}
+  {steps.map((step,index)=><div className="step-editor" key={step.id}>
+    {!single&&<div className="section-heading"><strong>步骤 {index+1}</strong><button type="button" className="icon-button danger" aria-label={`删除步骤${index+1}`} onClick={()=>setSteps(steps.filter(s=>s.id!==step.id))}><IconTrash size={18}/></button></div>}
+    <Field label="操作内容"><textarea rows={2} required maxLength={3000} value={step.text} onChange={e=>update(step.id,{text:e.target.value})}/></Field>
+    <div className="form-grid"><Field label="时间（分钟）"><input type="number" min="0" step="any" value={step.minutes??''} onChange={e=>update(step.id,{minutes:nullable(e.target.value)})}/></Field><Field label="温度（°C）"><input type="number" min="0" max="300" step="any" value={step.temperature??''} onChange={e=>update(step.id,{temperature:nullable(e.target.value)})}/></Field></div>
+  </div>)}
+  {!single&&<button className="add-row" type="button" onClick={()=>setSteps([...steps,{id:uid(),text:'',minutes:null,temperature:null}])}><IconPlus size={18}/>添加制作步骤</button>}</>;
 }
 export function TrialEditor({recipe,workspace,onSave,onCancel}:{recipe:Recipe;workspace:Workspace;onSave:(trial:Trial)=>Promise<void>;onCancel:()=>void}){
   const [date,setDate]=useState(new Date().toLocaleDateString('en-CA')),[score,setScore]=useState(4),[notes,setNotes]=useState(''),[changes,setChanges]=useState('');

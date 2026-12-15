@@ -4,14 +4,15 @@ export type DrinkLayer = { id:string; amount:number; color:string };
 
 /** 颜色只表达材料类别；不根据杯图推测冰块体积或质量与体积的换算。 */
 export function compositionColor(category:string,index:number):string {
-  const colors:Record<string,string>={'预制配方':'#b9cf85','茶叶':'#b9cf85','奶':'#fffdf3','乳基底':'#f9efbd','风味配料':'#dfbf7e','咖啡':'#ae825e','水果':'#ebc179','豆谷坚果':'#d5bf9c','水与冰':'#d7eef0'};
+  const colors:Record<string,string>={'预制配方':'#a8c572','茶叶':'#a8c572','奶':'#f5e5ce','乳基底':'#efcf80','风味配料':'#bc7531','咖啡':'#ae825e','水果':'#ebc179','豆谷坚果':'#d5bf9c','水与冰':'#d7eef0'};
   return colors[category]??['#b9cf85','#fffdf3','#f9efbd','#dfbf7e','#c1d5c8'][index%5];
 }
 
 /** 动态透明杯：液体层高按输入体积比例绘制，冰块仅为有冰配方的视觉标记。 */
 export function DrinkGlass({layers,hasIce}:{layers:DrinkLayer[];hasIce:boolean}) {
   const id=useId().replace(/:/g,''),total=layers.reduce((sum,layer)=>sum+layer.amount,0);
-  let bottom=248;
+  // Reserve the curved glass foot below the liquid, including thin syrup layers.
+  let bottom=241;
   const positions=layers.map(layer=>{const height=total>0?layer.amount/total*167:0;bottom-=height;return {...layer,y:bottom,height};});
   return <svg className="drink-vessel" viewBox="0 0 180 280" aria-hidden="true" focusable="false">
     <defs>
@@ -25,9 +26,9 @@ export function DrinkGlass({layers,hasIce}:{layers:DrinkLayer[];hasIce:boolean})
     <path className="vessel-back" d="M18 39 Q90 19 162 39 L149 239 Q147 259 90 262 Q33 259 31 239Z" fill="#fff" fillOpacity=".22" stroke="#8da58c" strokeWidth="1.6"/>
     <g clipPath={`url(#${id}-interior)`}>
       {positions.map(layer=><g className="liquid-layer" key={layer.id} data-layer={layer.id} data-amount={layer.amount}>
-        <rect x="20" y={layer.y} width="140" height={layer.height+2} fill={`url(#${id}-layer-${layer.id})`}/>
-        <ellipse cx="90" cy={layer.y} rx="70" ry="8" fill={layer.color} fillOpacity=".95"/>
-        <path d={`M27 ${layer.y+1} Q90 ${layer.y+14} 154 ${layer.y+1}`} fill="none" stroke="#fff" strokeOpacity=".4" strokeWidth="1.2"/>
+        <path d={`M20 ${layer.y} Q90 ${layer.y+12} 160 ${layer.y} v${layer.height+.4} Q90 ${layer.y+layer.height+12.4} 20 ${layer.y+layer.height+.4}Z`} fill={`url(#${id}-layer-${layer.id})`}/>
+        {layer===positions.at(-1)&&<ellipse cx="90" cy={layer.y} rx="70" ry="6" fill={layer.color}/>}
+        <path d={`M20 ${layer.y} Q90 ${layer.y+12} 160 ${layer.y}`} fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="1"/>
       </g>)}
       {hasIce&&<g className="ice-cubes" strokeLinejoin="round">
         {[[55,67,-18],[98,61,17],[129,82,24],[81,93,-9]].map(([x,y,rotation],index)=><g key={index} transform={`translate(${x} ${y}) rotate(${rotation})`}>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { IconScan, IconTrash } from '@tabler/icons-react';
-import { EditorForm, Field, MaterialSummary, RecipeEditor, SourceCards, StepFields, UnitSelect, uid } from './Editors';
+import { EditorForm, Field, MaterialSummary, RecipeEditor, SourceDialog, StepFields, UnitSelect, uid } from './Editors';
 import { recognize, resolveRows } from './domain/recognition';
 import type { Row } from './domain/recognition';
 import type { Workspace } from './domain/workspace';
@@ -59,12 +59,12 @@ export function NewRecipe({workspace,onSave,onCancel}:Props){
           </div>
           <div className="recognized-options">
             {!current&&<label>新增至<select aria-label={`第${i+1}项分类`} value={row.category} onChange={e=>update(i,{category:e.target.value as Row['category']})}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}
-            {!!sources.length&&<button type="button" className="text-button" onClick={()=>setPicking(picking===i?undefined:i)}>{picking===i?'收起':current?'更换':'选原料或茶底'}</button>}
+            {!!sources.length&&<button type="button" className="text-button" aria-haspopup="dialog" onClick={()=>setPicking(i)}>{current?'更换':'选原料或茶底'}</button>}
             {row.inferred&&<span>原文缺单位，暂按 g</span>}
           </div>
-          {picking===i&&<><SourceCards items={sources} current={current} onPick={item=>{
+          <SourceDialog open={picking===i} onClose={()=>setPicking(undefined)} items={sources} current={current} onPick={item=>{
             update(i,{source:'category' in item?{ingredientId:item.id}:{preRecipeId:item.id}});setPicking(undefined);
-          }}/>{current&&<button type="button" className="text-button" onClick={()=>{update(i,{source:undefined});setPicking(undefined);}}>作为新原料</button>}</>}
+          }}>{current&&<button type="button" className="text-button" onClick={()=>{update(i,{source:undefined});setPicking(undefined);}}>作为新原料</button>}</SourceDialog>
         </div>;
       })}</div>
       <strong>制作方法 · {draft.steps.length} 步</strong>

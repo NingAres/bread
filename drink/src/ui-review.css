@@ -49,8 +49,10 @@
 .mix-legend i { position: static; width: 12px; height: 5px; border: 1px solid #8eab852b; border-radius: 1px; }
 .mix-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mix-legend small { display: inline; margin: 0; font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.sidebar-heading { gap:6px; }
-.sidebar-heading .category-trigger { margin-left:auto; min-height:34px; padding:5px 10px; gap:5px; font-size:13px; background:#fff; }
+.sidebar-heading { gap:10px; padding-left:0; margin:20px 0 10px; }
+.sidebar-heading > span { display:inline-flex; align-items:center; gap:6px; line-height:1; white-space:nowrap; }
+.sidebar-heading small { margin:0; line-height:1; }
+.sidebar-heading .category-trigger { margin-left:auto; width:min(50%,130px); min-height:38px; padding:6px 10px; gap:8px; font-size:14px; line-height:1; background:#fff; }
 .sidebar-heading .category-trigger:hover,.sidebar-heading .category-trigger[aria-expanded=true] { background:#d9eddf; }
 .sidebar-heading .category-trigger svg { width:18px; }
 .header-actions .icon-button { margin-left: 0; }
@@ -196,16 +198,22 @@
 .base-grid { display:flex; flex-wrap:wrap; gap:16px; align-items:stretch; }
 .base-grid > .base-library-row,.base-grid > .tea-edit { flex:0 1 410px; min-width:0; max-width:100%; }
 .base-grid .tea-card { height:100%; }
-.tea-add {
-  flex:0 0 108px; min-height:150px; display:grid; place-items:center;
+.add-card {
+  display:grid; place-items:center; padding:0;
   border:1.5px dashed #a4c6b1; border-radius:17px; color:#347653; background:#f4faf5;
   transition:background .18s, border-color .18s, transform .18s;
 }
-.tea-add:hover,.tea-add:focus-visible { background:#e5f4e9; border-color:#42855f; }
-.tea-add:active { transform:scale(.97); }
+.base-grid > .add-card { flex:0 0 205px; min-height:150px; }
+.recipe-list > .add-card { width:100%; min-height:64px; margin:8px 0 4px; border-radius:12px; background:#ffffff65; }
+.add-card svg { width:48px; height:48px; filter:drop-shadow(0 2px 0 #37795125); transition:transform .22s ease-out; }
+.recipe-list .add-card svg { width:32px; height:32px; }
+.add-card:hover,.add-card:focus-visible { background:#e5f4e9; border-color:#42855f; }
+.add-card:hover svg,.add-card:focus-visible svg { transform:rotate(-8deg) scale(1.08); }
+.add-card:active { transform:scale(.97); }
 @media(max-width:640px){
   .base-grid > .base-library-row,.base-grid > .tea-edit { flex-basis:100%; }
-  .tea-add { flex-basis:100%; min-height:64px; }
+  .base-grid > .add-card { flex-basis:100%; min-height:88px; }
+  .base-grid > .add-card svg { width:38px; height:38px; }
 }
 .tea-card { display: block; width: 100%; padding: 20px 22px 23px; border: 1px solid #d7e8dc; border-radius: 17px; background: linear-gradient(120deg,#f3faf5,#fbfdf9); text-align: left; color: #214e39; transition: border-color 180ms, box-shadow 180ms; }
 .tea-card:hover { border-color: #91bba1; box-shadow: 0 4px 14px #164a300b; }

@@ -2,6 +2,10 @@
 
 更新：2026-12-15。所属工程 bread&drink，子目录 drink/。
 
+## 2026-12-15 [Changed] 新增卡片
+
+`src/App.tsx:65,99`、`src/ui-review.css:52,200` 共用 `AddCard`，分类按钮占标题行一半。内置浏览器桌面实测标题和分类按钮中心均为 y=285，茶底卡 410×150、新增卡 205×150；列表新建配方、茶底新增及取消通过。饮品构建通过，未验真机，未发布。
+
 ## 2026-12-15 [Changed] 茶底与分类
 
 `src/BrewPanel.tsx:1` 供配方和茶底库共用。点卡片原位编辑三个参数；列表末尾加号卡原位新建。`src/App.tsx:64`、`src/CategoryPicker.tsx:34` 将饮品筛选收进「我的配方」右侧；`src/Editors.tsx:59` 选料卡展示同样参数。`src/model.ts:56`、`src/domain/drink.test.ts:11` 验证按比例备茶和成本。

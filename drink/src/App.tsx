@@ -65,9 +65,12 @@ export default function App(){
         <div className="sidebar-heading">
           <span>我的配方 <small>{visible.length}</small></span>
           <CategoryPicker label="饮品分类" options={['全部',...drinkTypes]} value={drinkTypes.find(t=>t===filter)??'全部'} onChange={setFilter}/>
-          <button className="icon-button" aria-label="新建配方" onClick={()=>setModal({kind:'recipe'})}><IconPlus size={20}/></button>
         </div>
-        <div className="recipe-list">{visible.map(r=><button key={r.id} className={`recipe-link ${recipe?.id===r.id?'selected':''}`} onClick={()=>{setSelected(r.id);setTab('parts');setMobileDetail(true);}}><span className="recipe-icon"><MaterialIcon category={r.category}/></span><span><strong>{r.name}</strong><small>{r.category} · <Changing value={r.cups}/> 杯</small></span></button>)}{recipes.length>0&&!visible.length&&<p className="sidebar-empty">没有符合条件的配方</p>}</div>
+        <div className="recipe-list">
+          {visible.map(r=><button key={r.id} className={`recipe-link ${recipe?.id===r.id?'selected':''}`} onClick={()=>{setSelected(r.id);setTab('parts');setMobileDetail(true);}}><span className="recipe-icon"><MaterialIcon category={r.category}/></span><span><strong>{r.name}</strong><small>{r.category} · <Changing value={r.cups}/> 杯</small></span></button>)}
+          {recipes.length>0&&!visible.length&&<p className="sidebar-empty">没有符合条件的配方</p>}
+          <AddCard label="新建配方" onClick={()=>setModal({kind:'recipe'})}/>
+        </div>
       </>}
       <button className="account-button" aria-label="账户与数据" title={cloud.email||'账户与数据'} onClick={()=>setModal({kind:'account'})}><span className="account-profile"><span className="avatar"><img src={cloud.avatarUrl||'/art/default-avatar.png'} alt="" referrerPolicy="no-referrer" onError={event=>{if(!event.currentTarget.src.endsWith('/art/default-avatar.png'))event.currentTarget.src='/art/default-avatar.png';}}/></span><IconChevronDown size={17} stroke={1.7} aria-hidden="true"/></span><small className="account-status"><IconCheck size={17} aria-hidden="true"/>{status}</small></button>
     </aside>
@@ -84,12 +87,22 @@ export default function App(){
             <button className="icon-button danger" aria-label={`删除茶底${base.name}`} onClick={()=>setModal({kind:'delete',collection:'preRecipes',id:base.id})}><IconTrash size={17}/></button>
           </div>)}
           {creatingBase?<BrewPanel library={library} onSave={saveBase} onCancel={()=>setCreatingBase(false)}/>
-            :<button type="button" className="tea-add" aria-label="新建茶底" title="新建茶底" onClick={()=>setCreatingBase(true)}><IconPlus size={30} stroke={1.7}/></button>}
+            :<AddCard label="新建茶底" onClick={()=>setCreatingBase(true)}/>}
         </div>
       </>}
     </main>
     <Dialog.Root open={modalOpen} onOpenChange={open=>{if(!open)setModal(null);}}><Dialog.Portal><Dialog.Overlay className="modal-overlay"/><Dialog.Content aria-describedby={undefined} key={modalGeneration} className={`modal-content ${modal?.kind==='account'?'account-modal':''}`}><Dialog.Close className="modal-close icon-button" aria-label="关闭弹窗"><IconX size={22}/></Dialog.Close>{modal?.kind==='account'?<AccountPanel status={status}/>:<><Dialog.Title>{title}</Dialog.Title>{editor}</>}</Dialog.Content></Dialog.Portal></Dialog.Root>
   </div>;
+}
+
+/** 列表和茶底库共用的新增卡片，圆头和内凹转角保持小尺寸下的辨识度。 */
+function AddCard({label,onClick}:{label:string;onClick:()=>void}){
+  return <button type="button" className="add-card" aria-label={label} title={label} onClick={onClick}>
+    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M17 11a7 7 0 0 1 14 0v4q0 2 2 2h4a7 7 0 0 1 0 14h-4q-2 0-2 2v4a7 7 0 0 1-14 0v-4q0-2-2-2h-4a7 7 0 0 1 0-14h4q2 0 2-2Z" fill="#91d5ac" stroke="currentColor" strokeWidth="2.4"/>
+      <path d="M21 12q0-4 4-4M9 22q1-1 4-1" stroke="#e9fff1" strokeWidth="2.6" strokeLinecap="round"/>
+    </svg>
+  </button>;
 }
 
 /** Animate the formatted result only; never show intermediate quantities or delay edits. */

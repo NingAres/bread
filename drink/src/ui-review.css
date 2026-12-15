@@ -165,6 +165,26 @@
   .category-picker button { min-height: 77px; }
   .category-picker button span { font-size: 12px; }
 }
+.cost-value.unpriced { font-size: 24px; letter-spacing: 0; color: #496656; }
+.cost-issues { color: #844821; font-size: 13px; }
+.cost-issues summary { font-weight: 600; }
+.ingredient-row { min-height: 66px; }
+.ingredient-main { padding-block: 9px; }
+.library-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 276px), 1fr)); gap: 12px; }
+.library-item { padding: 9px 10px; min-width: 0; }
+.library-copy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 8px; overflow-wrap: anywhere; }
+.library-copy h3 { order: -1; margin: 0; }
+.library-copy small, .library-copy p { color: #526d5f; }
+.library-copy p { width: 100%; }
+
+/* Keep the cup stepper beside the quantities on smaller laptops. */
+@media (min-width: 920px) and (max-width: 1020px) {
+  .recipe-layout { grid-template-columns: minmax(0, 1fr) 248px; gap: 16px; align-items: stretch; }
+  .settlement { display: block; padding: 20px 16px; margin: 0; }
+  .composition { border: 0; padding: 18px 0 0; }
+  .ingredient-rows { padding-inline: 10px; }
+  .settlement-totals > span { padding-block: 6px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .main-content, .recipe-body, .modal-content[data-state='open'], .modal-overlay[data-state='open'] { animation: drink-overlay-enter 150ms linear !important; }
   .modal-content[data-state='closed'], .modal-overlay[data-state='closed'] { animation: drink-overlay-exit 150ms linear !important; }

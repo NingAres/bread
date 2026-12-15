@@ -72,6 +72,27 @@ function Settlement({recipe,library,bases,onScale}:{recipe:Recipe;library:Ingred
   // SVG layers are drawn from the bottom up; the legend reads from the top down.
   const layers=liquidRows.map((row,index)=>({id:row.part.id,amount:row.part.amount,color:compositionColor(row.category,index)}));
   const hasIce=result.rows.some(row=>row.category==='水与冰'&&/冰/.test(row.name)&&row.part.amount>0);
-  return <aside className="settlement"><h2>配方结算</h2><span className="cost-label">{result.complete?'单杯原料成本':'单杯已知成本'}</span><strong className={`cost-value ${result.complete?'':'incomplete'}`}>{result.rows.length?money(result.perCup):'¥—'}</strong>{!result.complete&&<details className="cost-issues"><summary>{result.issues.length} 项采购／换算资料待补</summary>{result.issues.map(issue=><p key={issue}>{issue}</p>)}</details>}<div className="scale-row"><label htmlFor="cup-count">制作杯数</label><div className="stepper"><button aria-label="减少一杯" disabled={recipe.cups<=1} onClick={()=>{onScale(recipe.cups-1);}}>−</button><input id="cup-count" key={recipe.id+recipe.cups} type="number" min="1" max="10000" step="1" defaultValue={recipe.cups} onBlur={e=>{const cups=Number(e.target.value);if(Number.isInteger(cups)&&cups>=1&&cups<=10000&&cups!==recipe.cups)onScale(cups);else e.target.value=String(recipe.cups);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/><button aria-label="增加一杯" disabled={recipe.cups>=10000} onClick={()=>{onScale(recipe.cups+1);}}>＋</button></div></div><div className="settlement-totals"><span>整份{result.complete?'成本':'已知成本'}<b>{money(result.cost)}</b></span><span><IconDroplet size={20}/>体积用量<b>{number(result.volume)} mL</b></span><span><IconCube size={20}/>质量用量<b>{number(result.mass)} g</b></span></div>{result.volume>0&&<div className="composition"><h3>体积组成</h3><div className="mix-chart"><DrinkGlass layers={layers} hasIce={hasIce}/><div className="mix-legend">{liquidRows.map((row,index)=><span key={row.part.id}><i style={{background:layers[index].color}}/><span className="mix-name" title={row.name}>{row.name}</span><small>{number(row.part.amount)} {row.part.unit}</small></span>).reverse()}</div></div></div>}</aside>;
+  // A partially priced tea base can contribute cost even when its row has issues.
+  const priced = result.rows.length > 0 && (result.complete || result.cost > 0 ||
+    result.rows.some(row => row.part.amount > 0 && !row.issues.length));
+  const partial = priced && !result.complete;
+  return <aside className="settlement">
+    <h2>配方结算</h2>
+    <span className="cost-label">{partial?'单杯已知成本':'单杯原料成本'}</span>
+    <strong aria-live="polite" className={`cost-value ${priced?'':'unpriced'}`}>
+      {priced ? money(result.perCup) : result.rows.length ? '暂无法计算' : '待添加原料'}
+    </strong>
+    {!result.complete&&<details className="cost-issues">
+      <summary>{result.issues.length} 项资料待补</summary>
+      {result.issues.map(issue=><p key={issue}>{issue}</p>)}
+    </details>}
+    <div className="scale-row"><label htmlFor="cup-count">制作杯数</label><div className="stepper"><button aria-label="减少一杯" disabled={recipe.cups<=1} onClick={()=>{onScale(recipe.cups-1);}}>−</button><input id="cup-count" key={recipe.id+recipe.cups} type="number" min="1" max="10000" step="1" defaultValue={recipe.cups} onBlur={e=>{const cups=Number(e.target.value);if(Number.isInteger(cups)&&cups>=1&&cups<=10000&&cups!==recipe.cups)onScale(cups);else e.target.value=String(recipe.cups);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/><button aria-label="增加一杯" disabled={recipe.cups>=10000} onClick={()=>{onScale(recipe.cups+1);}}>＋</button></div></div>
+    <div className="settlement-totals">
+      <span>整份{partial?'已知成本':'成本'}<b>{priced?money(result.cost):'—'}</b></span>
+      <span><IconDroplet size={20}/>体积用量<b>{number(result.volume)} mL</b></span>
+      <span><IconCube size={20}/>质量用量<b>{number(result.mass)} g</b></span>
+    </div>
+    {result.volume>0&&<div className="composition"><h3>体积组成</h3><div className="mix-chart"><DrinkGlass layers={layers} hasIce={hasIce}/><div className="mix-legend">{liquidRows.map((row,index)=><span key={row.part.id}><i style={{background:layers[index].color}}/><span className="mix-name" title={row.name}>{row.name}</span><small>{number(row.part.amount)} {row.part.unit}</small></span>).reverse()}</div></div></div>}
+  </aside>;
 }
 function TrialCard({trial,onDelete}:{trial:Trial;onDelete:()=>void}){return <article className="trial-card"><header><time dateTime={trial.date}>{trial.date}</time><span className="rating" aria-label={`评分${trial.score}分`}>{Array.from({length:5},(_,i)=><IconStar key={i} size={17} fill={i<trial.score?'currentColor':'none'}/>)}</span><button className="icon-button danger" aria-label={`删除${trial.date}试做记录`} onClick={onDelete}><IconTrash size={17}/></button></header><p>{trial.notes}</p>{trial.changes&&<div className="trial-changes"><strong>下次改良</strong><p>{trial.changes}</p></div>}<details className="details"><summary>查看当时的配方快照</summary><p>{trial.snapshot.name} · {trial.snapshot.cups} 杯 · {trial.complete?'成本':'已知成本'} {money(trial.cost)}</p>{calculate(trial.snapshot,trial.snapshot.materials,trial.snapshot.bases).rows.map(row=><p key={row.part.id}>{row.name} · {number(row.part.amount)} {row.part.unit}</p>)}{trial.snapshot.bases.map(base=><p key={base.id}>{base.name} · {base.method} · {base.temperature??'—'}°C · {base.minutes??'—'}min · 实际产量 {base.yieldAmount??'—'} {base.yieldUnit}</p>)}</details></article>;}

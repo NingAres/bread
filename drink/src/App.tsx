@@ -4,13 +4,14 @@ import { IconLeaf, IconPlus, IconX, IconPencil, IconCopy, IconTrash, IconSearch,
 import type { ReactNode } from 'react';
 import { runtime } from './data/runtime';
 import { AccountPanel } from './AccountPanel';
-import { categories, drinkTypes, money, number, calculate, convert, brewMetrics, scaleRecipe } from './model';
+import { categories, drinkTypes, money, number, calculate, convert, scaleRecipe, brewMetrics } from './model';
 import type { Ingredient, Part, PreRecipe, Recipe, Trial } from './model';
 import type { Workspace } from './domain/workspace';
 import { exampleWorkspace } from './domain/examples';
-import { IngredientEditor, RecipeEditor, PartEditor, BaseEditor, TrialEditor, MaterialSummary, uid } from './Editors';
+import { IngredientEditor, RecipeEditor, PartEditor, TrialEditor, MaterialSummary, uid } from './Editors';
+import { BrewPanel } from './BrewPanel';
 import { NewRecipe } from './NewRecipe';
-import { CategoryCards } from './CategoryPicker';
+import { CategoryCards, CategoryPicker } from './CategoryPicker';
 import { StepTimeline } from './StepTimeline';
 import { MaterialIcon } from './MaterialIcon';
 import { DrinkGlass, compositionColor } from './DrinkGlass';
@@ -18,10 +19,11 @@ import './app.css';
 import './account.css';
 import './ui-review.css';
 
-type Modal = {kind:'recipe'|'material'|'base'|'part'|'trial'|'account';id?:string} | {kind:'delete';collection:'recipes'|'library'|'preRecipes';id:string};
+type Modal = {kind:'recipe'|'material'|'part'|'trial'|'account';id?:string} | {kind:'delete';collection:'recipes'|'library'|'preRecipes';id:string};
 /** 饮品工作台：配方导航、编辑对话框和结算展示，写入统一经过持久化事务。 */
 export default function App(){
   const cloud=useSyncExternalStore(runtime.subscribe,runtime.getSnapshot);
+  const [creatingBase,setCreatingBase]=useState(false);
   const [view,setView]=useState<'recipes'|'library'|'bases'>('recipes'),[selected,setSelected]=useState(''),[search,setSearch]=useState(''),[filter,setFilter]=useState('全部'),[tab,setTab]=useState<'parts'|'steps'|'trials'>('parts'),[modal,setModalState]=useState<Modal|null>(null),[modalOpen,setModalOpen]=useState(false),[modalGeneration,setModalGeneration]=useState(0),[mobileDetail,setMobileDetail]=useState(false);
   // Retain the dialog descriptor while Radix plays its exit animation; clearing it would flash an empty form.
   function setModal(next:Modal|null){if(next){setModalState(next);setModalGeneration(value=>value+1);}setModalOpen(next!==null);}
@@ -39,7 +41,12 @@ export default function App(){
   }
   async function updateRecipe(transform:(r:Recipe)=>Recipe,close=true){if(!recipe)return;await edit(w=>({...w,recipes:w.recipes.map(r=>r.id===recipe.id?transform(r):r)}),close);}
   function report(action:()=>Promise<unknown>){void action().catch(runtime.report);}
-  function nav(next:typeof view){setView(next);setSearch('');setFilter('全部');setMobileDetail(false);}
+  function nav(next:typeof view){setView(next);setSearch('');setFilter('全部');setMobileDetail(false);setCreatingBase(false);}
+  async function saveBase(base:PreRecipe,additions:Ingredient[]){
+    await edit(w=>({...w,library:[...w.library,...additions],preRecipes:w.preRecipes.some(b=>b.id===base.id)
+      ?w.preRecipes.map(b=>b.id===base.id?base:b):[...w.preRecipes,base]}),false);
+    if(!preRecipes.some(b=>b.id===base.id)){setCreatingBase(false);setSearch('');}
+  }
   async function loadExample(){const example=exampleWorkspace();await edit(w=>({...w,library:[...w.library,...example.library.filter(i=>!w.library.some(m=>m.id===i.id))],preRecipes:[...w.preRecipes,...example.preRecipes.filter(i=>!w.preRecipes.some(m=>m.id===i.id))],recipes:[...w.recipes,...example.recipes.filter(i=>!w.recipes.some(m=>m.id===i.id))]}),false);setSelected(example.recipes[0].id);setView('recipes');setMobileDetail(true);}
   let editor:ReactNode=null,title='';
   const cancel=()=>setModal(null);
@@ -47,7 +54,6 @@ export default function App(){
     ?<RecipeEditor recipe={recipes.find(r=>r.id===modal.id)} onCancel={cancel} onSave={saveRecipe}/>
     :<NewRecipe workspace={workspace} onCancel={cancel} onSave={saveRecipe}/>;}
   if(modal?.kind==='material'){title=modal.id?'编辑原料':'添加原料';editor=<IngredientEditor item={library.find(i=>i.id===modal.id)} onCancel={cancel} onSave={item=>edit(w=>({...w,library:w.library.some(i=>i.id===item.id)?w.library.map(i=>i.id===item.id?item:i):[...w.library,item]}))}/>;}
-  if(modal?.kind==='base'){title=modal.id?'编辑茶底与预制配方':'新建茶底与预制配方';editor=<BaseEditor base={preRecipes.find(i=>i.id===modal.id)} library={library} onCancel={cancel} onSave={item=>edit(w=>({...w,preRecipes:w.preRecipes.some(i=>i.id===item.id)?w.preRecipes.map(i=>i.id===item.id?item:i):[...w.preRecipes,item]}))}/>;}
   if(modal?.kind==='part'&&recipe){title=modal.id?'调整用量':'添加组成';editor=<PartEditor part={recipe.items.find(i=>i.id===modal.id)} workspace={workspace} onCancel={cancel} onSave={item=>updateRecipe(r=>({...r,items:r.items.some(i=>i.id===item.id)?r.items.map(i=>i.id===item.id?item:i):[...r.items,item]}))}/>;}
   if(modal?.kind==='trial'&&recipe){title='记录这次试做';editor=<TrialEditor recipe={recipe} workspace={workspace} onCancel={cancel} onSave={trial=>updateRecipe(r=>({...r,trials:[trial,...r.trials]}))}/>;}
   if(modal?.kind==='delete'){title='确认删除';const m=modal;const item=workspace[m.collection].find(i=>i.id===m.id);const referenced=m.collection==='library'?(preRecipes.some(b=>b.parts.some(p=>p.ingredientId===m.id))||recipes.some(r=>r.items.some(p=>p.ingredientId===m.id))):m.collection==='preRecipes'?recipes.some(r=>r.items.some(p=>p.preRecipeId===m.id)):false;editor=<><p>{referenced?'这项材料仍被配方引用，请先移除相关配方中的引用。':`删除「${item?.name}」${cloud.owner?'并同步到其他设备':''}？`}</p><footer className="modal-actions"><button className="secondary" onClick={cancel}>取消</button>{!referenced&&<button className="primary destructive" onClick={()=>report(()=>edit(w=>({...w,[m.collection]:w[m.collection].filter(i=>i.id!==m.id)})))}>确认删除</button>}</footer></>;}
@@ -55,30 +61,36 @@ export default function App(){
     <aside className="sidebar"><div className="sidebar-botanical" aria-hidden="true"><img className="jasmine-corner" src="/art/jasmine-sprig.png" alt=""/><img className="jasmine-lower" src="/art/jasmine-sprig.png" alt=""/></div><button className="brand" onClick={()=>nav('recipes')} aria-label="饮方配方首页"><span className="brand-mark"><IconLeaf size={29} stroke={1.7}/></span><strong>饮方</strong></button>
       <nav className="workspace-nav" aria-label="工作区"><button className={view==='recipes'?'active':''} onClick={()=>nav('recipes')}><IconNotebook size={20}/>配方</button><button className={view==='library'?'active':''} onClick={()=>nav('library')}><IconPlant size={20}/>原料库</button><button className={view==='bases'?'active':''} onClick={()=>nav('bases')}><IconFlask size={20}/>茶底库</button></nav>
       <div className="search-field"><IconSearch size={19}/><input aria-label="搜索" placeholder={view==='recipes'?'搜索饮品配方…':view==='library'?'搜索原料…':'搜索茶底…'} value={search} onChange={e=>setSearch(e.target.value)}/></div>
-      {view==='recipes'&&<><CategoryCards label="饮品分类" options={['全部',...drinkTypes]} value={drinkTypes.find(t=>t===filter)??'全部'} onChange={setFilter}/><div className="sidebar-heading"><span>我的配方 <small>{recipes.length}</small></span><button className="icon-button" aria-label="新建配方" onClick={()=>setModal({kind:'recipe'})}><IconPlus size={20}/></button></div><div className="recipe-list">{visible.map(r=><button key={r.id} className={`recipe-link ${recipe?.id===r.id?'selected':''}`} onClick={()=>{setSelected(r.id);setTab('parts');setMobileDetail(true);}}><span className="recipe-icon"><MaterialIcon category={r.category}/></span><span><strong>{r.name}</strong><small>{r.category} · <Changing value={r.cups}/> 杯</small></span></button>)}{recipes.length>0&&!visible.length&&<p className="sidebar-empty">没有符合条件的配方</p>}</div></>}
+      {view==='recipes'&&<>
+        <div className="sidebar-heading">
+          <span>我的配方 <small>{visible.length}</small></span>
+          <CategoryPicker label="饮品分类" options={['全部',...drinkTypes]} value={drinkTypes.find(t=>t===filter)??'全部'} onChange={setFilter}/>
+          <button className="icon-button" aria-label="新建配方" onClick={()=>setModal({kind:'recipe'})}><IconPlus size={20}/></button>
+        </div>
+        <div className="recipe-list">{visible.map(r=><button key={r.id} className={`recipe-link ${recipe?.id===r.id?'selected':''}`} onClick={()=>{setSelected(r.id);setTab('parts');setMobileDetail(true);}}><span className="recipe-icon"><MaterialIcon category={r.category}/></span><span><strong>{r.name}</strong><small>{r.category} · <Changing value={r.cups}/> 杯</small></span></button>)}{recipes.length>0&&!visible.length&&<p className="sidebar-empty">没有符合条件的配方</p>}</div>
+      </>}
       <button className="account-button" aria-label="账户与数据" title={cloud.email||'账户与数据'} onClick={()=>setModal({kind:'account'})}><span className="account-profile"><span className="avatar"><img src={cloud.avatarUrl||'/art/default-avatar.png'} alt="" referrerPolicy="no-referrer" onError={event=>{if(!event.currentTarget.src.endsWith('/art/default-avatar.png'))event.currentTarget.src='/art/default-avatar.png';}}/></span><IconChevronDown size={17} stroke={1.7} aria-hidden="true"/></span><small className="account-status"><IconCheck size={17} aria-hidden="true"/>{status}</small></button>
     </aside>
     <main className="main-content" key={view}>{cloud.error&&<div className="error-banner" role="alert"><span>{cloud.error}</span><button className="icon-button" aria-label="关闭提示" onClick={runtime.clearError}><IconX size={18}/></button></div>}
       {view==='recipes'?(recipe?<><header className="page-header"><div><button className="mobile-back text-button" onClick={()=>setMobileDetail(false)}><IconChevronLeft size={18}/>配方列表</button><div className="title-line"><h1>{recipe.name}</h1><span className="category-label">{recipe.category}</span></div></div><div className="header-actions"><button className="icon-button" aria-label="复制配方" title="复制配方" onClick={()=>report(()=>saveRecipe({...structuredClone(recipe),id:uid(),name:`${recipe.name.slice(0,60)} · 副本`,trials:[]}))}><IconCopy size={18}/></button><button className="icon-button" aria-label="编辑配方" title="编辑配方" onClick={()=>setModal({kind:'recipe',id:recipe.id})}><IconPencil size={18}/></button><button className="icon-button danger" aria-label="删除配方" onClick={()=>setModal({kind:'delete',collection:'recipes',id:recipe.id})}><IconTrash size={18}/></button></div></header>
       <nav className="recipe-tabs" aria-label="配方详情">{([['parts','配方组成'],['steps','制作方法'],['trials','试做记录']] as const).map(([key,label])=><button key={key} className={tab===key?'selected':''} aria-current={tab===key?'page':undefined} onClick={()=>setTab(key)}>{label}{key==='trials'&&recipe.trials.length>0&&<small>{recipe.trials.length}</small>}</button>)}</nav>
       <div className="recipe-layout"><div className="recipe-body" key={recipe.id+tab}>{tab==='parts'?<><section><div className="section-heading"><h2>配方组成</h2><span className="muted"><Changing value={recipe.cups}/> 杯用量</span></div><div className="ingredient-rows">{calculate(recipe,library,preRecipes).rows.map(row=><div className="ingredient-row" key={row.part.id}><button className="ingredient-main" onClick={()=>setModal({kind:'part',id:row.part.id})}><span className="material-icon"><MaterialIcon name={row.name} category={row.category} size={30}/></span><span><strong>{row.name}</strong><small>{row.category}</small></span><b><Changing value={number(row.part.amount)}/> <small>{row.part.unit}</small></b></button><button className="icon-button" aria-label={`编辑${row.name}用量`} onClick={()=>setModal({kind:'part',id:row.part.id})}><IconPencil size={18}/></button><button className="icon-button row-delete" aria-label={`移除${row.name}`} onClick={()=>report(()=>updateRecipe(r=>({...r,items:r.items.filter(i=>i.id!==row.part.id)}),false))}><IconX size={17}/></button></div>)}{!recipe.items.length&&<div className="inline-empty">暂无原料</div>}</div><button className="add-row" onClick={()=>library.length||preRecipes.length?setModal({kind:'part'}):setModal({kind:'material'})}><IconPlus size={19}/>{library.length||preRecipes.length?'添加原料或茶底':'先添加一种原料'}</button></section>
-      {recipe.items.filter(i=>i.preRecipeId).map(part=>{const base=preRecipes.find(b=>b.id===part.preRecipeId);return base?<BrewPanel key={part.id} base={base} library={library} onEdit={()=>setModal({kind:'base',id:base.id})}/>:null;})}</>:tab==='steps'?<StepTimeline steps={recipe.steps} onChange={steps=>updateRecipe(r=>({...r,steps}),false)}/>:<section className="trial-panel"><div className="section-heading"><h2>试做记录</h2><button className="primary" onClick={()=>setModal({kind:'trial'})}><IconPlus size={17}/>记一次试做</button></div>{recipe.trials.length?recipe.trials.map(trial=><TrialCard key={trial.id} trial={trial} onDelete={()=>report(()=>updateRecipe(r=>({...r,trials:r.trials.filter(t=>t.id!==trial.id)}),false))}/>):<div className="journal-empty"><IconNotebook size={42} stroke={1.2}/><h3>暂无试做记录</h3></div>}</section>}</div><Settlement recipe={recipe} library={library} bases={preRecipes} onScale={cups=>report(()=>updateRecipe(r=>scaleRecipe(r,cups),false))}/></div></>:<div className="welcome"><span className="welcome-icon"><IconCup size={54} stroke={1.3}/></span><h1>我的饮品配方</h1><button className="primary" onClick={()=>setModal({kind:'recipe'})}><IconPlus size={19}/>新建饮品配方</button><button className="text-button" onClick={()=>report(loadExample)}>载入示例配方</button></div>):view==='library'?<><header className="page-header"><div><h1>原料库</h1></div><button className="primary" onClick={()=>setModal({kind:'material'})}><IconPlus size={19}/>添加原料</button></header><CategoryCards label="原料分类" options={['全部',...categories]} value={categories.find(t=>t===filter)??'全部'} onChange={setFilter}/><div className="library-grid">{library.filter(i=>(filter==='全部'||i.category===filter)&&i.name.includes(search)).map(raw=><article className="library-item" key={raw.id}><button className="library-main" onClick={()=>setModal({kind:'material',id:raw.id})}><MaterialSummary item={raw}/><IconPencil size={18}/></button><button className="icon-button danger" aria-label={`删除原料${raw.name}`} onClick={()=>setModal({kind:'delete',collection:'library',id:raw.id})}><IconTrash size={17}/></button></article>)}</div>{!library.length&&<div className="journal-empty"><IconPlant size={40}/><h3>暂无原料</h3></div>}</>:<><header className="page-header"><div><h1>茶底与预制配方</h1></div><button className="primary" onClick={()=>setModal({kind:'base'})}><IconPlus size={19}/>新建预制配方</button></header><div className="base-grid">{preRecipes.filter(b=>b.name.includes(search)).map(base=><div className="base-library-row" key={base.id}><BrewPanel base={base} library={library} onEdit={()=>setModal({kind:'base',id:base.id})}/><button className="icon-button danger" aria-label={`删除茶底${base.name}`} onClick={()=>setModal({kind:'delete',collection:'preRecipes',id:base.id})}><IconTrash size={17}/></button></div>)}</div>{!preRecipes.length&&<div className="journal-empty"><IconFlask size={42}/><h3>暂无茶底</h3></div>}</>}
+      {recipe.items.filter(i=>i.preRecipeId).map(part=>{const base=preRecipes.find(b=>b.id===part.preRecipeId);return base?<BrewPanel key={part.id} base={base} library={library} onSave={saveBase}/>:null;})}</>:tab==='steps'?<StepTimeline steps={recipe.steps} onChange={steps=>updateRecipe(r=>({...r,steps}),false)}/>:<section className="trial-panel"><div className="section-heading"><h2>试做记录</h2><button className="primary" onClick={()=>setModal({kind:'trial'})}><IconPlus size={17}/>记一次试做</button></div>{recipe.trials.length?recipe.trials.map(trial=><TrialCard key={trial.id} trial={trial} onDelete={()=>report(()=>updateRecipe(r=>({...r,trials:r.trials.filter(t=>t.id!==trial.id)}),false))}/>):<div className="journal-empty"><IconNotebook size={42} stroke={1.2}/><h3>暂无试做记录</h3></div>}</section>}</div><Settlement recipe={recipe} library={library} bases={preRecipes} onScale={cups=>report(()=>updateRecipe(r=>scaleRecipe(r,cups),false))}/></div></>:<div className="welcome"><span className="welcome-icon"><IconCup size={54} stroke={1.3}/></span><h1>我的饮品配方</h1><button className="primary" onClick={()=>setModal({kind:'recipe'})}><IconPlus size={19}/>新建饮品配方</button><button className="text-button" onClick={()=>report(loadExample)}>载入示例配方</button></div>):view==='library'?<><header className="page-header"><div><h1>原料库</h1></div><button className="primary" onClick={()=>setModal({kind:'material'})}><IconPlus size={19}/>添加原料</button></header><CategoryCards label="原料分类" options={['全部',...categories]} value={categories.find(t=>t===filter)??'全部'} onChange={setFilter}/><div className="library-grid">{library.filter(i=>(filter==='全部'||i.category===filter)&&i.name.includes(search)).map(raw=><article className="library-item" key={raw.id}><button className="library-main" onClick={()=>setModal({kind:'material',id:raw.id})}><MaterialSummary item={raw}/><IconPencil size={18}/></button><button className="icon-button danger" aria-label={`删除原料${raw.name}`} onClick={()=>setModal({kind:'delete',collection:'library',id:raw.id})}><IconTrash size={17}/></button></article>)}</div>{!library.length&&<div className="journal-empty"><IconPlant size={40}/><h3>暂无原料</h3></div>}</>:<>
+        <header className="page-header"><h1>茶底与预制配方</h1></header>
+        <div className="base-grid">
+          {preRecipes.filter(b=>b.name.includes(search)).map(base=><div className="base-library-row" key={base.id}>
+            <BrewPanel base={base} library={library} onSave={saveBase}/>
+            <button className="icon-button danger" aria-label={`删除茶底${base.name}`} onClick={()=>setModal({kind:'delete',collection:'preRecipes',id:base.id})}><IconTrash size={17}/></button>
+          </div>)}
+          {creatingBase?<BrewPanel library={library} onSave={saveBase} onCancel={()=>setCreatingBase(false)}/>
+            :<button type="button" className="tea-add" aria-label="新建茶底" title="新建茶底" onClick={()=>setCreatingBase(true)}><IconPlus size={30} stroke={1.7}/></button>}
+        </div>
+      </>}
     </main>
     <Dialog.Root open={modalOpen} onOpenChange={open=>{if(!open)setModal(null);}}><Dialog.Portal><Dialog.Overlay className="modal-overlay"/><Dialog.Content aria-describedby={undefined} key={modalGeneration} className={`modal-content ${modal?.kind==='account'?'account-modal':''}`}><Dialog.Close className="modal-close icon-button" aria-label="关闭弹窗"><IconX size={22}/></Dialog.Close>{modal?.kind==='account'?<AccountPanel status={status}/>:<><Dialog.Title>{title}</Dialog.Title>{editor}</>}</Dialog.Content></Dialog.Portal></Dialog.Root>
   </div>;
 }
 
-function BrewPanel({base,library,onEdit}:{base:PreRecipe;library:Ingredient[];onEdit:()=>void}){
-  const {ratio}=brewMetrics(base,library);
-  return <button type="button" className="tea-card" aria-label={`编辑茶底${base.name}`} onClick={onEdit}>
-    <span className="tea-title"><IconLeaf size={22}/>{base.name}</span>
-    <span className="tea-stats">
-      <span><b>{ratio===null?'—':`1:${number(ratio)}`}</b>茶水比</span>
-      <span><b>{base.temperature===null?'—':<>{number(base.temperature)}<small>°C</small></>}</b>温度</span>
-      <span><b>{base.minutes===null?'—':<>{number(base.minutes)}<small>min</small></>}</b>泡制时长</span>
-    </span>
-  </button>;
-}
 /** Animate the formatted result only; never show intermediate quantities or delay edits. */
 function Changing({value}:{value:string|number}){
   return <span className="changing-value" key={value}>{value}</span>;
@@ -128,4 +140,7 @@ function Settlement({recipe,library,bases,onScale}:{recipe:Recipe;library:Ingred
     </div></div>}
   </aside>;
 }
-function TrialCard({trial,onDelete}:{trial:Trial;onDelete:()=>void}){return <article className="trial-card"><header><time dateTime={trial.date}>{trial.date}</time><span className="rating" aria-label={`评分${trial.score}分`}>{Array.from({length:5},(_,i)=><IconStar key={i} size={17} fill={i<trial.score?'currentColor':'none'}/>)}</span><button className="icon-button danger" aria-label={`删除${trial.date}试做记录`} onClick={onDelete}><IconTrash size={17}/></button></header><p>{trial.notes}</p>{trial.changes&&<div className="trial-changes"><strong>下次改良</strong><p>{trial.changes}</p></div>}<details className="details"><summary>查看当时的配方快照</summary><p>{trial.snapshot.name} · {trial.snapshot.cups} 杯 · {trial.complete?'成本':'已知成本'} {money(trial.cost)}</p>{calculate(trial.snapshot,trial.snapshot.materials,trial.snapshot.bases).rows.map(row=><p key={row.part.id}>{row.name} · {number(row.part.amount)} {row.part.unit}</p>)}{trial.snapshot.bases.map(base=><p key={base.id}>{base.name} · {base.method} · {base.temperature??'—'}°C · {base.minutes??'—'}min · 实际产量 {base.yieldAmount??'—'} {base.yieldUnit}</p>)}</details></article>;}
+function TrialCard({trial,onDelete}:{trial:Trial;onDelete:()=>void}){return <article className="trial-card"><header><time dateTime={trial.date}>{trial.date}</time><span className="rating" aria-label={`评分${trial.score}分`}>{Array.from({length:5},(_,i)=><IconStar key={i} size={17} fill={i<trial.score?'currentColor':'none'}/>)}</span><button className="icon-button danger" aria-label={`删除${trial.date}试做记录`} onClick={onDelete}><IconTrash size={17}/></button></header><p>{trial.notes}</p>{trial.changes&&<div className="trial-changes"><strong>下次改良</strong><p>{trial.changes}</p></div>}<details className="details"><summary>查看当时的配方快照</summary><p>{trial.snapshot.name} · {trial.snapshot.cups} 杯 · {trial.complete?'成本':'已知成本'} {money(trial.cost)}</p>{calculate(trial.snapshot,trial.snapshot.materials,trial.snapshot.bases).rows.map(row=><p key={row.part.id}>{row.name} · {number(row.part.amount)} {row.part.unit}</p>)}{trial.snapshot.bases.map(base=>{
+  const {ratio}=brewMetrics(base,trial.snapshot.materials);
+  return <p key={base.id}>{base.name} · {ratio===null?'—':`1:${number(ratio)}`} · {base.temperature??'—'}°C · {base.minutes??'—'}min</p>;
+})}</details></article>;}

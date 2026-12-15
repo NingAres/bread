@@ -2,7 +2,7 @@ import { Children, cloneElement, isValidElement, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog';
 import type { FormEvent, ReactNode, ReactElement } from 'react';
 import { IconPlus, IconTrash, IconCircleCheckFilled } from '@tabler/icons-react';
-import { categories, drinkTypes, units, snapshot, calculate, money, number } from './model';
+import { categories, drinkTypes, units, snapshot, calculate, money, number, brewMetrics } from './model';
 import type { Ingredient, Part, PreRecipe, Recipe, Step, Trial, Unit } from './model';
 import type { Workspace } from './domain/workspace';
 import { displayNotes } from './domain/examples';
@@ -56,11 +56,12 @@ const sourceCategory = (item:Source) => 'category' in item ? item.category : '�
 const sourceKey = (item:Source) => ('category' in item?'raw:':'base:')+item.id;
 
 /** The library and both editors share the same item identity and purchase/yield details. */
-export function MaterialSummary({item}:{item:Source}) {
+export function MaterialSummary({item,library=[]}:{item:Source;library?:Ingredient[]}) {
   const category=sourceCategory(item);
+  const ratio='parts' in item?brewMetrics(item,library).ratio:null;
   const detail='category' in item
     ? item.packagePrice===null?'采购资料待补':`${money(item.packagePrice)} / ${item.packageAmount===null?'—':number(item.packageAmount)} ${item.packageUnit}`
-    : `${item.method} · ${item.yieldAmount===null?'产量待补':number(item.yieldAmount)+' '+item.yieldUnit}`;
+    : [ratio===null?'':`1:${number(ratio)}`,item.temperature===null?'':`${number(item.temperature)}°C`,item.minutes===null?'':`${number(item.minutes)} min`].filter(Boolean).join(' · ');
   return <><span className="material-icon"><MaterialIcon category={category} name={item.name} size={30}/></span>
     <span className="library-copy"><strong>{item.name}</strong>{category!==item.name&&<small>{category}</small>}<span className="material-detail">{detail}</span></span></>;
 }
@@ -68,6 +69,7 @@ export function MaterialSummary({item}:{item:Source}) {
 export function SourceCards<T extends Source>({items,current,onPick}:{items:T[];current?:T;onPick:(item:T)=>void}) {
   const [query,setQuery]=useState(''),[filter,setFilter]=useState('全部');
   const groups=['全部',...new Set(items.map(sourceCategory))];
+  const library=items.filter((i):i is T & Ingredient=>'category' in i);
   const shown=items.filter(item=>(filter==='全部'||sourceCategory(item)===filter)&&
     `${item.name} ${sourceCategory(item)} ${'method' in item?'茶底 '+item.method:''}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <div className="source-picker">
@@ -81,7 +83,7 @@ export function SourceCards<T extends Source>({items,current,onPick}:{items:T[];
     <div className={items.length<=2?'source-grid short-list':'source-grid'} key={filter+query}>
       {shown.map(item=><button className="library-main source-card" key={sourceKey(item)} type="button"
         aria-pressed={current===item} onClick={()=>onPick(item)}>
-        <MaterialSummary item={item}/>{current===item&&<IconCircleCheckFilled size={18}/>}
+        <MaterialSummary item={item} library={library}/>{current===item&&<IconCircleCheckFilled size={18}/>}
       </button>)}
       {!shown.length&&<p role="status">未找到材料</p>}
     </div>
@@ -104,7 +106,7 @@ export function SourceDialog<T extends Source>({open,onClose,items,current,onPic
 }
 
 export function PartEditor({part,workspace,onSave,onCancel}:{part?:Part;workspace:Workspace;onSave:(item:Part)=>Promise<void>;onCancel:()=>void}){
-// 采购资料由原料库统一维护；这里只保存引用和用量。茶底按实际产量分摊成本。
+// 采购资料由原料库统一维护；这里只保存引用和用量。
   const items=[...workspace.preRecipes,...workspace.library];
   const [key,setKey]=useState(part?.preRecipeId?'base:'+part.preRecipeId:part?.ingredientId?'raw:'+part.ingredientId:'');
   const current=items.find(item=>sourceKey(item)===key);
@@ -116,7 +118,7 @@ export function PartEditor({part,workspace,onSave,onCancel}:{part?:Part;workspac
     return onSave({id:part?.id??uid(),...('category' in current?{ingredientId:current.id}:{preRecipeId:current.id}),amount:Number(amount),unit});
   }}>
     <button type="button" className="library-main source-card" aria-haspopup="dialog" onClick={()=>setChoosing(true)}>
-      {current?<><MaterialSummary item={current}/><span className="change-source">更换</span></>:'选择原料或茶底'}
+      {current?<><MaterialSummary item={current} library={workspace.library}/><span className="change-source">更换</span></>:'选择原料或茶底'}
     </button>
     <SourceDialog open={choosing} onClose={()=>setChoosing(false)} items={items} current={current} onPick={item=>{
       if(current!==item)setUnit('category' in item?item.packageUnit:item.yieldUnit);
@@ -124,32 +126,6 @@ export function PartEditor({part,workspace,onSave,onCancel}:{part?:Part;workspac
       requestAnimationFrame(()=>{quantity.current?.focus();quantity.current?.select();});
     }}/>
     <Field label="用量"><div className="quantity-input"><input ref={quantity} autoFocus={!!part} type="number" min="0.001" step="any" required value={amount} onChange={e=>setAmount(e.target.value)}/><UnitSelect value={unit} onChange={setUnit}/></div></Field>
-  </EditorForm>;
-}
-export function BaseEditor({base,library,onSave,onCancel}:{base?:PreRecipe;library:Ingredient[];onSave:(item:PreRecipe)=>Promise<void>;onCancel:()=>void}){
-  const [picking,setPicking]=useState<number|null>(null);
-  const [name,setName]=useState(base?.name??''),[method,setMethod]=useState<PreRecipe['method']>(base?.method??'热泡'),[temperature,setTemperature]=useState(base?.temperature?.toString()??''),[minutes,setMinutes]=useState(base?.minutes?.toString()??''),[output,setOutput]=useState(base?.yieldAmount?.toString()??''),[unit,setUnit]=useState<Unit>(base?.yieldUnit??'mL'),[density,setDensity]=useState(base?.density?.toString()??''),[notes,setNotes]=useState(base?displayNotes(base):''),[parts,setParts]=useState(base?.parts??[]);
-  return <EditorForm onCancel={onCancel} onSave={()=>onSave({id:base?.id??uid(),name:name.trim(),method,temperature:nullable(temperature),minutes:nullable(minutes),yieldAmount:nullable(output),yieldUnit:unit,density:nullable(density),notes,parts})}>
-    <Field label="茶底／预制配方名称"><input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field>
-    <div className="form-grid three"><Field label="泡制方法"><select value={method} onChange={e=>setMethod(e.target.value as PreRecipe['method'])}>{['热泡','冷泡','煮制','萃取','其他'].map(m=><option key={m}>{m}</option>)}</select></Field><Field label="温度（°C）"><input type="number" min="0" max="150" step="any" value={temperature} onChange={e=>setTemperature(e.target.value)}/></Field><Field label="时间（分钟）"><input type="number" min="0" max="100000" step="any" value={minutes} onChange={e=>setMinutes(e.target.value)}/></Field></div>
-    <div className="field"><span>投入原料</span>{parts.map((p,index)=>{
-      const raw=library.find(item=>item.id===p.ingredientId);
-      return <div className="base-part" key={index}>
-        <button type="button" className="library-main source-card" onClick={()=>setPicking(index)}>{raw?<MaterialSummary item={raw}/>:'选择原料'}</button>
-        <input aria-label={`第${index+1}项用量`} type="number" min="0.001" step="any" required value={p.amount||''} onChange={e=>setParts(parts.map((p,j)=>j===index?{...p,amount:Number(e.target.value)}:p))}/>
-        <UnitSelect value={p.unit} onChange={unit=>setParts(parts.map((p,j)=>j===index?{...p,unit}:p))}/>
-        <button type="button" className="icon-button danger" aria-label={`移除第${index+1}项原料`} onClick={()=>setParts(parts.filter((_,j)=>j!==index))}><IconTrash size={18}/></button>
-      </div>;
-    })}<button className="add-row" type="button" disabled={!library.length} onClick={()=>setPicking(parts.length)}><IconPlus size={18}/>添加投入原料</button>{!library.length&&<p className="muted">请先添加原料</p>}</div>
-    <SourceDialog title="选择投入原料" open={picking!==null} onClose={()=>setPicking(null)}
-        items={library} current={library.find(item=>item.id===parts[picking??-1]?.ingredientId)} onPick={item=>{
-          if(picking===null)return;
-          const next=[...parts],old=next[picking];
-          if(old?.ingredientId!==item.id)next[picking]={ingredientId:item.id,amount:old?.amount??0,unit:item.packageUnit};
-          setParts(next);setPicking(null);
-        }}/>
-    <Field label="实际产量"><div className="quantity-input"><input type="number" min="0.001" step="any" placeholder="实测产量" value={output} onChange={e=>setOutput(e.target.value)}/><UnitSelect value={unit} onChange={setUnit}/></div></Field>
-    <Field label="泡制备注"><textarea rows={2} maxLength={10000} value={notes} onChange={e=>setNotes(e.target.value)}/></Field><details className="details"><summary>茶底质量与体积换算</summary><Field label="每 mL 对应克数（g/mL）"><input type="number" min="0.00001" max="100" step="any" value={density} onChange={e=>setDensity(e.target.value)}/></Field></details>
   </EditorForm>;
 }
 export function StepFields({steps,setSteps}:{steps:Step[];setSteps:(steps:Step[])=>void}){

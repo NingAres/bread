@@ -33,7 +33,7 @@ export function materialCost(raw: Ingredient, amount: number, unit: Unit): Cost 
   if (converted === null) return { cost:0, issues:[`${raw.name}：待补 g/mL 换算系数`] };
   return { cost:converted * raw.packagePrice / raw.packageAmount, issues:[] };
 }
-/** 预制配方整批成本来自采购投入；单位成本只使用实际产量，不使用投入水量代替出汤量。 */
+/** 计算传入的原料明细。茶底先按本次用量展开，其他预制品按整批计价。 */
 export function baseCost(base: PreRecipe, library: Ingredient[]): Cost {
   const result: Cost = { cost:0, issues:base.parts.length?[]:[`${base.name}：待补投入原料`] };
   for (const part of base.parts) {
@@ -53,7 +53,11 @@ export function calculate(recipe: Pick<Recipe,'items'|'cups'>, library: Ingredie
       name = base?.name ?? '已删除的茶底'; category = '预制配方';
       if (!base) value = {cost:0,issues:[`${name}不存在`]};
       else if (part.amount === 0) value = {cost:0,issues:[]};
-      else {
+      else if (brewMetrics(base,library).ratio!==null) {
+        const volume=convert(part.amount,part.unit,'mL',base.density);
+        value=volume===null?{cost:0,issues:[`${base.name}：请使用 mL 或 cc`]}
+          :baseCost({...base,parts:brewParts(base,library,volume)},library);
+      } else {
         const amount = convert(part.amount, part.unit, base.yieldUnit, base.density);
         const batch = baseCost(base, library);
         if (!base.yieldAmount) value = {cost:0,issues:[...batch.issues,`${base.name}：待补实际产量`]};
@@ -87,6 +91,22 @@ export function brewMetrics(base: PreRecipe, library: Ingredient[]) {
   }
   const output = base.yieldAmount === null ? null : convert(base.yieldAmount,base.yieldUnit,'mL',base.density);
   return { ratio:tea > 0 && water > 0 ? water / tea : null, water, loss:output !== null && water > 0 ? Math.max(0,water-output) : null };
+}
+
+/** 茶水比按 g:mL，配方中的茶底体积就是备水量；不将旧批次的出汤率再叠加一次。 */
+export function brewParts(base:PreRecipe,library:Ingredient[],volume:number):BasePart[]{
+  const {water,ratio}=brewMetrics(base,library);
+  if(ratio===null)throw new Error('请填写茶水比');
+  return base.parts.map(p=>({...p,amount:p.amount*volume/water}));
+}
+
+/** 仅调整茶叶比例，保留拼配中各茶叶的相对用量和历史采购引用。 */
+export function setTeaRatio(base:PreRecipe,library:Ingredient[],ratio:number):PreRecipe{
+  if(!Number.isFinite(ratio)||ratio<=0)throw new Error('茶水比应大于 0');
+  const previous=brewMetrics(base,library).ratio;
+  if(previous===null)throw new Error('缺少茶叶或水');
+  return {...base,parts:base.parts.map(p=>library.find(i=>i.id===p.ingredientId)?.category==='茶叶'
+    ?{...p,amount:p.amount*previous/ratio}:p)};
 }
 /** 试做保留当时配方、原料资料和茶底，独立于后续改配比或改采购价格。 */
 export function snapshot(recipe: Recipe, library: Ingredient[], bases: PreRecipe[]): RecipeSnapshot {

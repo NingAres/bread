@@ -61,7 +61,7 @@ export function MaterialSummary({item}:{item:Source}) {
   const detail='category' in item
     ? item.packagePrice===null?'采购资料待补':`${money(item.packagePrice)} / ${item.packageAmount===null?'—':number(item.packageAmount)} ${item.packageUnit}`
     : `${item.method} · ${item.yieldAmount===null?'产量待补':number(item.yieldAmount)+' '+item.yieldUnit}`;
-  return <><span className="material-icon"><MaterialIcon category={category} size={30}/></span>
+  return <><span className="material-icon"><MaterialIcon category={category} name={item.name} size={30}/></span>
     <span className="library-copy"><strong>{item.name}</strong>{category!==item.name&&<small>{category}</small>}<span className="material-detail">{detail}</span></span></>;
 }
 
@@ -152,17 +152,10 @@ export function BaseEditor({base,library,onSave,onCancel}:{base?:PreRecipe;libra
     <Field label="泡制备注"><textarea rows={2} maxLength={10000} value={notes} onChange={e=>setNotes(e.target.value)}/></Field><details className="details"><summary>茶底质量与体积换算</summary><Field label="每 mL 对应克数（g/mL）"><input type="number" min="0.00001" max="100" step="any" value={density} onChange={e=>setDensity(e.target.value)}/></Field></details>
   </EditorForm>;
 }
-export function StepsEditor({step,onSave,onCancel}:{step?:Step;onSave:(steps:Step[])=>Promise<void>;onCancel:()=>void}){
-  const [steps,setSteps]=useState<Step[]>(()=>[step??{id:uid(),text:'',minutes:null,temperature:null}]);
-  return <EditorForm onCancel={onCancel} onSave={()=>{
-    if(!steps.length||steps.some(s=>!s.text.trim()))throw new Error('请填写操作内容');
-    return onSave(steps);
-  }}><StepFields single={!!step} steps={steps} setSteps={setSteps}/></EditorForm>;
-}
-export function StepFields({steps,setSteps,single=false}:{steps:Step[];setSteps:(steps:Step[])=>void;single?:boolean}){
+export function StepFields({steps,setSteps}:{steps:Step[];setSteps:(steps:Step[])=>void}){
   const [text,setText]=useState('');
   function update(id:string,patch:Partial<Step>){setSteps(steps.map(step=>step.id===id?{...step,...patch}:step));}
-  return <>{!single&&<details className="details"><summary>粘贴制作步骤</summary>
+  return <><details className="details"><summary>粘贴制作步骤</summary>
     <Field label="操作流程"><textarea rows={3} maxLength={10000} placeholder={'85℃ 泡茶 5 分钟\n加冰摇匀 15 秒'} value={text}
       ref={el=>el?.setCustomValidity(text.trim()?'请先识别并追加，或清空这段文字。':'')} onChange={e=>setText(e.target.value)}/></Field>
     <button type="button" className="text-button" disabled={!text.trim()} onClick={()=>{
@@ -170,13 +163,13 @@ export function StepFields({steps,setSteps,single=false}:{steps:Step[];setSteps:
       const blank=steps.length===1&&!steps[0].text&&steps[0].minutes===null&&steps[0].temperature===null;
       if(parsed.length){setSteps(blank?parsed:[...steps,...parsed]);setText('');}
     }}>识别并追加</button>
-  </details>}
+  </details>
   {steps.map((step,index)=><div className="step-editor" key={step.id}>
-    {!single&&<div className="section-heading"><strong>步骤 {index+1}</strong><button type="button" className="icon-button danger" aria-label={`删除步骤${index+1}`} onClick={()=>setSteps(steps.filter(s=>s.id!==step.id))}><IconTrash size={18}/></button></div>}
+    <div className="section-heading"><strong>步骤 {index+1}</strong><button type="button" className="icon-button danger" aria-label={`删除步骤${index+1}`} onClick={()=>setSteps(steps.filter(s=>s.id!==step.id))}><IconTrash size={18}/></button></div>
     <Field label="操作内容"><textarea rows={2} required maxLength={3000} value={step.text} onChange={e=>update(step.id,{text:e.target.value})}/></Field>
     <div className="form-grid"><Field label="时间（分钟）"><input type="number" min="0" step="any" value={step.minutes??''} onChange={e=>update(step.id,{minutes:nullable(e.target.value)})}/></Field><Field label="温度（°C）"><input type="number" min="0" max="300" step="any" value={step.temperature??''} onChange={e=>update(step.id,{temperature:nullable(e.target.value)})}/></Field></div>
   </div>)}
-  {!single&&<button className="add-row" type="button" onClick={()=>setSteps([...steps,{id:uid(),text:'',minutes:null,temperature:null}])}><IconPlus size={18}/>添加制作步骤</button>}</>;
+  <button className="add-row" type="button" onClick={()=>setSteps([...steps,{id:uid(),text:'',minutes:null,temperature:null}])}><IconPlus size={18}/>添加制作步骤</button></>;
 }
 export function TrialEditor({recipe,workspace,onSave,onCancel}:{recipe:Recipe;workspace:Workspace;onSave:(trial:Trial)=>Promise<void>;onCancel:()=>void}){
   const [date,setDate]=useState(new Date().toLocaleDateString('en-CA')),[score,setScore]=useState(4),[notes,setNotes]=useState(''),[changes,setChanges]=useState('');

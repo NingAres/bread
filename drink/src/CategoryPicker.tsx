@@ -4,26 +4,28 @@ import { MaterialIcon } from './MaterialIcon';
 import type { Category, DrinkType } from './model';
 import './category-picker.css';
 
-type Props<T extends Category|DrinkType> = {
+type Props<T extends Category|DrinkType|'全部'> = {
   options:readonly T[]; value:T; label:string; onChange:(value:T)=>void; onPick?:(value:T)=>void;
 };
 
 /** 同一组卡片既可直接展示，也可收进紧凑的下拉面板。 */
-export function CategoryCards<T extends Category|DrinkType>({options,value,label,onChange,onPick=onChange}:Props<T>){
+export function CategoryCards<T extends Category|DrinkType|'全部'>({options,value,label,onChange,onPick=onChange}:Props<T>){
   const columns=options.length===6?3:4;
-  return <div className="category-picker" role="radiogroup" aria-label={label} style={{gridTemplateColumns:`repeat(${columns},minmax(0,1fr))`}}>
+  const filter=options[0]==='全部';
+  return <div className={filter?'category-picker category-filter':'category-picker'} role="radiogroup" aria-label={label} style={filter?undefined:{gridTemplateColumns:`repeat(${columns},minmax(0,1fr))`}}>
     {options.map((category,index)=><button key={category} type="button" role="radio" aria-checked={value===category}
       tabIndex={value===category?0:-1} className={value===category?'selected':''} onClick={()=>onPick(category)}
       onKeyDown={event=>{
-        const delta=event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:event.key==='ArrowDown'?columns:event.key==='ArrowUp'?-columns:0;
+        const stride=filter?getComputedStyle(event.currentTarget.parentElement!).gridTemplateColumns.split(' ').length:columns;
+        const delta=event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:event.key==='ArrowDown'?stride:event.key==='ArrowUp'?-stride:0;
         if(!delta&&event.key!=='Home'&&event.key!=='End')return;
         event.preventDefault();
         const next=event.key==='Home'?0:event.key==='End'?options.length-1:(index+delta+options.length)%options.length;
         event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
         onChange(options[next]);
       }}>
-      <MaterialIcon category={category} size={26}/><span>{category}</span>
-      {value===category&&<IconCircleCheckFilled className="category-check" size={16} aria-hidden="true"/>}
+      <MaterialIcon category={category} size={filter?21:26}/><span>{category}</span>
+      {!filter&&value===category&&<IconCircleCheckFilled className="category-check" size={16} aria-hidden="true"/>}
     </button>)}
   </div>;
 }

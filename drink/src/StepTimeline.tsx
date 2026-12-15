@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import { IconArrowDown, IconArrowUp, IconDots, IconGripVertical, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconCheck, IconDots, IconGripVertical, IconPencil, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
+import { parseSteps } from './domain/recognition';
 import { number, type Step } from './model';
 
 type Hold = {
@@ -9,9 +10,55 @@ type Hold = {
 };
 
 /** Keep the persisted order untouched until release. Measure each row since text may wrap. */
-export function StepTimeline({steps,onEdit,onChange}:{
-  steps:Step[]; onEdit:(id?:string)=>void; onChange:(steps:Step[])=>void;
+export function StepTimeline({steps,onChange}:{
+  steps:Step[]; onChange:(steps:Step[])=>Promise<void>;
 }){
+  const [draft,setDraft]=useState<Step|null>(null);
+  const [pasted,setPasted]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const adding=draft&&!steps.some(s=>s.id===draft.id);
+  function edit(step?:Step){
+    setError('');setPasted(false);
+    setDraft(step??{id:crypto.randomUUID(),text:'',minutes:null,temperature:null});
+  }
+  async function save(next:Step[]){
+    if(busy)return;
+    setBusy(true);setError('');
+    try{await onChange(next);setDraft(null);}
+    catch(e){setError(e instanceof Error?e.message:'保存失败');}
+    finally{setBusy(false);}
+  }
+  function cancelDraft(){setDraft(null);setError('');}
+  function editor(step:Step){
+    return <form className="inline-step" onKeyDown={e=>{
+      if(e.key==='Escape'&&!busy)cancelDraft();
+    }} onSubmit={e=>{
+      e.preventDefault();
+      if(!step.text.trim()){setError('请填写操作内容');return;}
+      const value={...step,text:step.text.trim()};
+      void save(adding?[...steps,value]:steps.map(s=>s.id===step.id?value:s));
+    }}>
+      <textarea autoFocus required rows={2} aria-label="操作内容" maxLength={3000} placeholder="这一步做什么？"
+        value={step.text} onPaste={()=>setPasted(true)} onChange={e=>{if(!e.target.value)setPasted(false);setDraft({...step,text:e.target.value});}}
+        onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
+      <div className="inline-metrics">
+        <label><input type="number" aria-label="温度" placeholder="温度" min="0" max="300" step="any" value={step.temperature??''}
+          onChange={e=>setDraft({...step,temperature:e.target.value===''?null:e.target.valueAsNumber})}/>°C</label>
+        <label><input type="number" aria-label="时间（分钟）" placeholder="时间" min="0" step="any" value={step.minutes??''}
+          onChange={e=>setDraft({...step,minutes:e.target.value===''?null:e.target.valueAsNumber})}/>min</label>
+      </div>
+      <div className="inline-actions">
+        <button className="icon-button" type="button" aria-label="取消步骤" disabled={busy} onClick={cancelDraft}><IconX size={17}/></button>
+        <button className="icon-button" type="submit" aria-label="保存步骤" disabled={busy}><IconCheck size={18}/></button>
+      </div>
+      {adding&&(pasted||step.text.includes('\n'))&&step.text.trim()&&step.temperature===null&&step.minutes===null&&
+        <button type="button" className="text-button parse-inline" disabled={busy} onClick={()=>{
+          const parsed=parseSteps(step.text);
+          if(parsed.length)void save([...steps,...parsed]);else setError('未识别到步骤');
+        }}>识别并追加</button>}
+    </form>;
+  }
   const hold=useRef<Hold|null>(null);
   const list=useRef<HTMLOListElement>(null);
   const menu=useRef<HTMLDivElement>(null);
@@ -40,10 +87,10 @@ export function StepTimeline({steps,onEdit,onChange}:{
     if(from===to||to<0||to>=rows.length)return;
     const next=rows.slice();
     next.splice(to,0,...next.splice(from,1));
-    onChange(next);
+    void save(next);
   }
   function start(e:PointerEvent<HTMLLIElement>,from:number){
-    if(!e.isPrimary||e.button!==0||rows.length<2||hold.current||(e.target as Element).closest('button'))return;
+    if(draft||busy||!e.isPrimary||e.button!==0||rows.length<2||hold.current||(e.target as Element).closest('button'))return;
     const node=e.currentTarget;
     const h:Hold={pointer:e.pointerId,startY:e.clientY,from,to:from,active:false,timer:0,
       bounds:Array.from(list.current!.children,el=>el.getBoundingClientRect()),scroll:window.scrollY};
@@ -98,11 +145,11 @@ export function StepTimeline({steps,onEdit,onChange}:{
   return <section className="method-panel">
     <h2>制作方法</h2>
     <ol className="method-list" ref={list}>
-      {rows.map((step,index)=><li key={step.id} className={drag?.from===index?'moving':''}
+      {rows.map((step,index)=>draft?.id===step.id?<li key={step.id}><span className="method-index">{index+1}</span>{editor(draft)}</li>:<li key={step.id} className={drag?.from===index?'moving':''}
         style={drag?{transform:`translateY(${offset(index)}px)`}:undefined}
         onPointerDown={e=>start(e,index)} onPointerMove={track} onPointerUp={e=>finish(e,true)}
         onPointerCancel={e=>finish(e,false)} onLostPointerCapture={e=>finish(e,false)}
-        onContextMenu={e=>{e.preventDefault();if(!hold.current)show(index,e.clientX,e.clientY);}}>
+        onContextMenu={e=>{e.preventDefault();if(!draft&&!busy&&!hold.current)show(index,e.clientX,e.clientY);}}>
         <span className="method-index">{index+1}</span>
         <div className="method-card">
           <span className="step-grip" title="长按拖动排序"><IconGripVertical size={17}/></span>
@@ -111,19 +158,21 @@ export function StepTimeline({steps,onEdit,onChange}:{
             {step.temperature!==null&&<b>{number(step.temperature)}<small>°C</small></b>}
             {step.minutes!==null&&<b>{number(step.minutes)}<small>min</small></b>}
           </div>}
-          <button className="icon-button step-more" aria-label={`步骤 ${index+1} 操作`} title="编辑或排序"
+          <button className="icon-button step-more" disabled={!!draft||busy} aria-label={`步骤 ${index+1} 操作`} title="编辑或排序"
             onClick={e=>{const r=e.currentTarget.getBoundingClientRect();show(index,r.right-160,r.bottom);}}><IconDots size={19}/></button>
         </div>
       </li>)}
+      {adding&&<li key={draft.id}><span className="method-index">{steps.length+1}</span>{editor(draft)}</li>}
     </ol>
-    <button className="append-step" onClick={()=>onEdit()}><IconPlus size={18}/>添加步骤</button>
+    {error&&<p className="form-error" role="alert">{error}</p>}
+    {!draft&&<button className="append-step" disabled={busy} onClick={()=>edit()}><IconPlus size={18}/>添加步骤</button>}
     <div ref={menu} popover="auto" className="method-menu">
-      <button onClick={()=>{close();onEdit(rows[selected].id);}}><IconPencil size={16}/>编辑步骤</button>
+      <button onClick={()=>{close();edit(rows[selected]);}}><IconPencil size={16}/>编辑步骤</button>
       <button disabled={selected===0} onClick={()=>{close();move(selected,selected-1);}}><IconArrowUp size={16}/>上移</button>
       <button disabled={selected>=rows.length-1} onClick={()=>{close();move(selected,selected+1);}}><IconArrowDown size={16}/>下移</button>
       <button className="danger" onClick={()=>{
         if(!confirm){setConfirm(true);return;}
-        close();onChange(rows.filter((_,index)=>index!==selected));
+        close();void save(rows.filter((_,index)=>index!==selected));
       }}><IconTrash size={16}/>{confirm?'确认删除':'删除步骤'}</button>
     </div>
   </section>;

@@ -165,6 +165,14 @@
   .category-picker button { min-height: 77px; }
   .category-picker button span { font-size: 12px; }
 }
+.welcome h1 { margin-bottom: 24px; }
+.modal-content > h2 { margin-bottom: 20px; }
+.sidebar > .search-field + .account-button { margin-top: auto; }
+.brew-results { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 20px; margin-top: 14px; font-size: 13px; color: #50695b; }
+.brew-results b { margin-left: 4px; color: #214e39; }
+.brew-results details { color: #844821; }
+.brew-results summary { cursor: pointer; }
+.brew-results > p { flex-basis: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cost-value.unpriced { font-size: 24px; letter-spacing: 0; color: #496656; }
 .cost-issues { color: #844821; font-size: 13px; }
 .cost-issues summary { font-weight: 600; }

@@ -64,7 +64,7 @@ export function AccountPanel({ status }: { status: string }) {
   return <div className="account-panel">
     <header className="account-heading">
       <Dialog.Title>账户与数据</Dialog.Title>
-      <Dialog.Description>{signedIn ? '管理账户、云端同步与本机备份。' : state.needsLogin ? '本机数据已保留，登录后继续同步。' : '登录后，在其他设备继续使用你的配方。'}</Dialog.Description>
+      {!signedIn && state.needsLogin && <p role="status">请重新登录以继续同步</p>}
     </header>
     {signedIn ? <>
       <div className="account-identity">

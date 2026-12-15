@@ -1,7 +1,7 @@
 import { Children, cloneElement, isValidElement, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { FormEvent, ReactNode, ReactElement } from 'react';
-import { IconPlus, IconTrash, IconCircleCheckFilled } from '@tabler/icons-react';
+import { IconPlus, IconTrash, IconCircleCheckFilled, IconCheck, IconX, IconChevronDown } from '@tabler/icons-react';
 import { categories, drinkTypes, units, snapshot, calculate, money, number, brewMetrics } from './model';
 import type { Ingredient, Part, PreRecipe, Recipe, Step, Trial, Unit } from './model';
 import type { Workspace } from './domain/workspace';
@@ -29,8 +29,8 @@ export function Field({label,children}:{label:string;children:ReactNode}){
   return <div className="field"><span>{label}</span>{Children.map(children,nameControl)}</div>;
 }
 export function UnitSelect({value,onChange}:{value:Unit;onChange:(v:Unit)=>void}){return <select className="unit-select" aria-label="单位" value={value} onChange={e=>onChange(e.target.value as Unit)}>{units.map(unit=><option key={unit}>{unit}</option>)}</select>;}
-export function IngredientEditor({item,onSave,onCancel}:{item?:Ingredient;onSave:(item:Ingredient)=>Promise<void>;onCancel:()=>void}) {
-  const [name,setName]=useState(item?.name??''),[category,setCategory]=useState(item?.category??categories[0]);
+export function IngredientEditor({item,initialCategory,onSave,onCancel}:{item?:Ingredient;initialCategory?:Ingredient['category'];onSave:(item:Ingredient)=>Promise<void>;onCancel:()=>void}) {
+  const [name,setName]=useState(item?.name??''),[category,setCategory]=useState(item?.category??initialCategory??categories[0]);
   const [amount,setAmount]=useState(item?.packageAmount?.toString()??''),[price,setPrice]=useState(item?.packagePrice?.toString()??''),[unit,setUnit]=useState<Unit>(item?.packageUnit??'g'),[density,setDensity]=useState(item?.density?.toString()??'');
   return <EditorForm onCancel={onCancel} onSave={()=>onSave({id:item?.id??uid(),name:name.trim(),category,packageAmount:nullable(amount),packagePrice:nullable(price),packageUnit:unit,density:nullable(density)})}>
     <Field label="原料名称"><input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field>
@@ -105,28 +105,43 @@ export function SourceDialog<T extends Source>({open,onClose,items,current,onPic
   </Dialog.Root>;
 }
 
-export function PartEditor({part,workspace,onSave,onCancel}:{part?:Part;workspace:Workspace;onSave:(item:Part)=>Promise<void>;onCancel:()=>void}){
+export function PartEditor({part,workspace,onSave,onCancel,onCreate}:{part?:Part;workspace:Workspace;onSave:(item:Part)=>Promise<void>;onCancel:()=>void;onCreate:()=>void}){
 // 采购资料由原料库统一维护；这里只保存引用和用量。
   const items=[...workspace.preRecipes,...workspace.library];
   const [key,setKey]=useState(part?.preRecipeId?'base:'+part.preRecipeId:part?.ingredientId?'raw:'+part.ingredientId:'');
   const current=items.find(item=>sourceKey(item)===key);
-  const [choosing,setChoosing]=useState(!current);
+  const [choosing,setChoosing]=useState(false);
+  const [saving,setSaving]=useState(false),[error,setError]=useState('');
   const [amount,setAmount]=useState(part?.amount.toString()??''),[unit,setUnit]=useState<Unit>(part?.unit??'mL');
   const quantity=useRef<HTMLInputElement>(null);
-  return <EditorForm onCancel={onCancel} onSave={()=>{
-    if(!current||choosing)throw new Error('请选择原料或茶底');
-    return onSave({id:part?.id??uid(),...('category' in current?{ingredientId:current.id}:{preRecipeId:current.id}),amount:Number(amount),unit});
+  async function submit(e:FormEvent){
+    e.preventDefault();
+    if(!current||choosing||saving)return;
+    setSaving(true);setError('');
+    try{
+      await onSave({id:part?.id??uid(),...('category' in current?{ingredientId:current.id}:{preRecipeId:current.id}),amount:Number(amount),unit});
+    }catch(reason){setError(reason instanceof Error?reason.message:'保存失败');}
+    finally{setSaving(false);}
+  }
+  return <form className="part-draft" onSubmit={submit} onKeyDown={e=>{
+    if(e.key==='Escape'&&!choosing&&!saving&&!e.nativeEvent.isComposing&&!e.defaultPrevented)onCancel();
   }}>
-    <button type="button" className="library-main source-card" aria-haspopup="dialog" onClick={()=>setChoosing(true)}>
-      {current?<><MaterialSummary item={current} library={workspace.library}/><span className="change-source">更换</span></>:'选择原料或茶底'}
+    <button type="button" className="draft-source" autoFocus={!part} disabled={saving} aria-haspopup="dialog" onClick={()=>items.length?setChoosing(true):onCreate()}>
+      {current?<><MaterialIcon category={sourceCategory(current)} name={current.name}/><strong>{current.name}</strong></>:<span>{items.length?'选择原料或茶底':'新建原料'}</span>}
+      <IconChevronDown size={16}/>
     </button>
     <SourceDialog open={choosing} onClose={()=>setChoosing(false)} items={items} current={current} onPick={item=>{
       if(current!==item)setUnit('category' in item?item.packageUnit:item.yieldUnit);
       setKey(sourceKey(item));setChoosing(false);
       requestAnimationFrame(()=>{quantity.current?.focus();quantity.current?.select();});
     }}/>
-    <Field label="用量"><div className="quantity-input"><input ref={quantity} autoFocus={!!part} type="number" min="0.001" step="any" required value={amount} onChange={e=>setAmount(e.target.value)}/><UnitSelect value={unit} onChange={setUnit}/></div></Field>
-  </EditorForm>;
+    <div className="quantity-input"><input ref={quantity} aria-label="用量" placeholder="用量" autoFocus={!!part} disabled={!current||saving} type="number" min="0.001" step="any" required value={amount} onChange={e=>setAmount(e.target.value)}/>{current&&<UnitSelect value={unit} onChange={setUnit}/>}</div>
+    <div className="inline-actions">
+      <button className="icon-button" type="button" disabled={saving} aria-label="取消选料" onClick={onCancel}><IconX size={17}/></button>
+      <button className="icon-button" type="submit" disabled={!current||!amount||saving} aria-label="保存用量"><IconCheck size={18}/></button>
+    </div>
+    {error&&<p className="form-error" role="alert">{error}</p>}
+  </form>;
 }
 export function StepFields({steps,setSteps}:{steps:Step[];setSteps:(steps:Step[])=>void}){
   const [text,setText]=useState('');

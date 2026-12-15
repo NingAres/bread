@@ -101,3 +101,7 @@ HTTP检查：首页200，除Cloudflare自动注入的站点分析脚本外与本
 ## 2026-12-15 · 删除收起过渡
 
 配方组成和制作方法确认删除后按行高淡出收起，减少动态效果时直接移除。独立示例逐帧抽查：中间及末尾原料行连续上移 66px，步骤后续行连续上移，最后一步移除时添加入口连续上移 102px。74 项测试及饮品构建通过，未验真机、未发布。
+
+## 2026-12-15 · 用户确认上线
+
+从干净 main `715d683dec7005d9d76bfe7c33e50c7d31632cc3` 执行 `npm run deploy:drink`，Worker `9768cc73-d948-4048-843e-e4deda6a3490` 已绑定 https://drink.betterclipboard.top/ 。首页 200，引用新版 JS 与 CSS；`index-BOlOEyPG.js`、`index-CzpvUrp-.css`、`sw.js` 均 200 且逐字节匹配。`/api/config` 200，drink-production、configured=true、protocol=1。内置浏览器实测工作区加载和新版脚本，存在活动 Service Worker。未实测生产登录、跨设备同步、断网刷新及真机。

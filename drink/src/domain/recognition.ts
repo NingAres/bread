@@ -2,11 +2,11 @@ import type { Category, DrinkType, Ingredient, Part, Step, Unit } from '../model
 import type { Workspace } from './workspace.ts';
 
 export type Row = {
-  name:string; amount:string; unit:Unit; inferred:boolean; category:Category;
+  name:string; amount:string; unit:Unit; category:Category; categoryChosen?:boolean;
   source?:{ingredientId:string}|{preRecipeId:string};
 };
 
-function classify(name:string):Category {
+export function classify(name:string):Category {
   if(/糖|粉|蜂蜜/.test(name))return '风味配料';
   if(/冰块|冰水|^冰$|水$/.test(name))return '水与冰';
   if(/咖啡|浓缩/.test(name))return '咖啡';
@@ -43,7 +43,7 @@ function readAmount(token:string) {
   const [name,amount,suffix]=before?[before[3],before[1],before[2]]:[after![1],after![2],after![3]];
   if(!/[^\d\s.]/.test(name)||/^(?:秒|分钟|度|℃|°|杯|勺|颗|片|个|kg|升|到|至|[-~～])|[-~～至到]$/i.test(name))return null;
   const unit:Unit=/^(ml|毫升)$/i.test(suffix)?'mL':/^cc$/i.test(suffix)?'cc':'g';
-  return {name:name.trim(),amount,unit,inferred:!suffix};
+  return {name:name.trim(),amount,unit};
 }
 
 export function recognize(text:string,workspace:Workspace) {
@@ -78,13 +78,18 @@ export function recognize(text:string,workspace:Workspace) {
 }
 
 /** 仅确认时生成采购条目，同一原料分次加入仍共用一份采购资料。 */
-export function resolveRows(rows:Row[]) {
+export function resolveRows(rows:Row[],workspace:Workspace) {
   const additions:Ingredient[]=[];
   const items:Part[]=rows.map(row=>{
     const part={id:crypto.randomUUID(),amount:Number(row.amount),unit:row.unit};
     if(row.source)return {...part,...row.source};
     const name=row.name.trim();
-    let raw=additions.find(i=>i.name===name);
+    if(!name)throw new Error('请填写原料名称');
+    const existing=workspace.library.filter(i=>i.name.trim()===name);
+    const bases=workspace.preRecipes.filter(i=>i.name.trim()===name);
+    if(existing.length+bases.length>1)throw new Error(`「${name}」有多个同名材料，请选择具体原料或茶底`);
+    if(bases.length)return {...part,preRecipeId:bases[0].id};
+    let raw=existing[0]??additions.find(i=>i.name===name);
     if(!raw){
       raw={id:crypto.randomUUID(),name,category:row.category,packageUnit:row.unit,packagePrice:null,packageAmount:null,density:null};
       additions.push(raw);

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { IconChevronDown, IconCircleCheckFilled } from '@tabler/icons-react';
+import { IconCircleCheckFilled } from '@tabler/icons-react';
 import { MaterialIcon } from './MaterialIcon';
 import type { Category, DrinkType } from './model';
 import './category-picker.css';
@@ -66,7 +66,7 @@ export function CategoryPicker<T extends Category|DrinkType>(props:Props<T>){
   return <>
     <button type="button" className="category-trigger" ref={trigger} aria-label={`${props.label}：${props.value}`}
       aria-controls={id} aria-expanded={expanded} popoverTarget={id} onClick={e=>{e.preventDefault();open();}}>
-      <MaterialIcon category={props.value} size={21}/><span>{props.value}</span><IconChevronDown size={14}/>
+      <MaterialIcon category={props.value} size={21}/><span>{props.value}</span>
     </button>
     <div id={id} popover="auto" ref={panel} className="category-popover"
       onToggle={e=>setExpanded(e.currentTarget.matches(':popover-open'))}

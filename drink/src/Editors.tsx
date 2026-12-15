@@ -28,7 +28,7 @@ export function Field({label,children}:{label:string;children:ReactNode}){
   }
   return <div className="field"><span>{label}</span>{Children.map(children,nameControl)}</div>;
 }
-export function UnitSelect({value,onChange}:{value:Unit;onChange:(v:Unit)=>void}){return <select aria-label="单位" value={value} onChange={e=>onChange(e.target.value as Unit)}>{units.map(unit=><option key={unit}>{unit}</option>)}</select>;}
+export function UnitSelect({value,onChange}:{value:Unit;onChange:(v:Unit)=>void}){return <select className="unit-select" aria-label="单位" value={value} onChange={e=>onChange(e.target.value as Unit)}>{units.map(unit=><option key={unit}>{unit}</option>)}</select>;}
 export function IngredientEditor({item,onSave,onCancel}:{item?:Ingredient;onSave:(item:Ingredient)=>Promise<void>;onCancel:()=>void}) {
   const [name,setName]=useState(item?.name??''),[category,setCategory]=useState(item?.category??categories[0]);
   const [amount,setAmount]=useState(item?.packageAmount?.toString()??''),[price,setPrice]=useState(item?.packagePrice?.toString()??''),[unit,setUnit]=useState<Unit>(item?.packageUnit??'g'),[density,setDensity]=useState(item?.density?.toString()??'');
@@ -39,7 +39,7 @@ export function IngredientEditor({item,onSave,onCancel}:{item?:Ingredient;onSave
     <details className="details"><summary>质量与体积换算</summary><Field label="每 mL 对应克数（g/mL）"><input type="number" min="0.00001" max="100" step="any" placeholder="仅在 g 与体积混用时填写" value={density} onChange={e=>setDensity(e.target.value)}/></Field></details>
   </EditorForm>;
 }
-export function RecipeEditor({recipe,onSave,onCancel}:{recipe?:Recipe;onSave:(item:Recipe)=>Promise<void>;onCancel:()=>void}){
+export function RecipeEditor({recipe,onSave,onCancel,children}:{recipe?:Recipe;onSave:(item:Recipe)=>Promise<void>;onCancel:()=>void;children?:ReactNode}){
   const [name,setName]=useState(recipe?.name??''),[category,setCategory]=useState(recipe?.category??drinkTypes[1]),[cups,setCups]=useState(recipe?.cups??1),[notes,setNotes]=useState(recipe?displayNotes(recipe):'');
   return <EditorForm onCancel={onCancel} onSave={()=>onSave(recipe?{...recipe,name:name.trim(),category,notes}:{id:uid(),name:name.trim(),category,cups,notes,items:[],steps:[],trials:[]})}>
     <Field label="配方名称"><input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></Field>
@@ -47,6 +47,7 @@ export function RecipeEditor({recipe,onSave,onCancel}:{recipe?:Recipe;onSave:(it
       <Field label="饮品类别"><CategoryPicker label="饮品类别" options={drinkTypes} value={category} onChange={setCategory}/></Field>
       {!recipe&&<Field label="制作杯数"><input type="number" min="1" max="10000" step="1" required value={cups} onChange={e=>setCups(Number(e.target.value))}/></Field>}
     </div>
+    {children}
     <Field label="配方备注"><textarea rows={3} maxLength={10000} value={notes} onChange={e=>setNotes(e.target.value)}/></Field>
   </EditorForm>;
 }

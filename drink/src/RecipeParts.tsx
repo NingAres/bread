@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconPencil, IconPlus, IconX } from '@tabler/icons-react';
 import { PartEditor } from './Editors';
+import { removeRow } from './removeRow';
 import { MaterialIcon } from './MaterialIcon';
 import { calculate, number, type Part, type Recipe } from './model';
 import type { Workspace } from './domain/workspace';
@@ -31,7 +32,7 @@ export function RecipeParts({recipe,workspace,onCreate,onUpdate}:{
     return ()=>{window.clearTimeout(timer);window.removeEventListener('blur',cancel);};
   },[armed]);
 
-  async function remove(id:string){
+  async function remove(id:string,row:Element|null){
     if(removing)return;
     setError('');
     if(armed?.id!==id||Date.now()>=armed.until){
@@ -39,7 +40,7 @@ export function RecipeParts({recipe,workspace,onCreate,onUpdate}:{
       return;
     }
     setArmed(null);setRemoving(id);
-    try{await onUpdate(items=>items.filter(item=>item.id!==id));}
+    try{await removeRow(row,()=>onUpdate(items=>items.filter(item=>item.id!==id)));}
     catch(reason){setError(reason instanceof Error?reason.message:'删除失败');}
     finally{setRemoving('');}
   }
@@ -73,7 +74,7 @@ export function RecipeParts({recipe,workspace,onCreate,onUpdate}:{
         </button>
         <button className="icon-button" disabled={locked} aria-label={`编辑${name}用量`} onClick={()=>edit(part)}><IconPencil size={18}/></button>
         <button className="icon-button row-delete" disabled={locked} aria-label={`${confirm?'确认删除':'移除'}${name}`}
-          onBlur={()=>{if(confirm)setArmed(null);}} onClick={()=>void remove(part.id)}><IconX size={17}/></button>
+          onBlur={()=>{if(confirm)setArmed(null);}} onClick={e=>void remove(part.id,e.currentTarget.parentElement)}><IconX size={17}/></button>
       </div>;
     })}
     {draft&&!draft.part&&editor()}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { IconArrowDown, IconArrowUp, IconCheck, IconDots, IconGripVertical, IconPencil, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
 import { parseSteps } from './domain/recognition';
+import { removeRow } from './removeRow';
 import { number, type Step } from './model';
 
 type Hold = {
@@ -22,10 +23,14 @@ export function StepTimeline({steps,onChange}:{
     setError('');setPasted(false);
     setDraft(step??{id:crypto.randomUUID(),text:'',minutes:null,temperature:null});
   }
-  async function save(next:Step[]){
+  async function save(next:Step[],exiting?:Element){
     if(busy)return;
     setBusy(true);setError('');
-    try{await onChange(next);setDraft(null);}
+    try{
+      if(exiting)await removeRow(exiting,()=>onChange(next));
+      else await onChange(next);
+      setDraft(null);
+    }
     catch(e){setError(e instanceof Error?e.message:'保存失败');}
     finally{setBusy(false);}
   }
@@ -172,7 +177,7 @@ export function StepTimeline({steps,onChange}:{
       <button disabled={selected>=rows.length-1} onClick={()=>{close();move(selected,selected+1);}}><IconArrowDown size={16}/>下移</button>
       <button className="danger" onClick={()=>{
         if(!confirm){setConfirm(true);return;}
-        close();void save(rows.filter((_,index)=>index!==selected));
+        close();void save(rows.filter((_,index)=>index!==selected),list.current?.children[selected]);
       }}><IconTrash size={16}/>{confirm?'确认删除':'删除步骤'}</button>
     </div>
   </section>;

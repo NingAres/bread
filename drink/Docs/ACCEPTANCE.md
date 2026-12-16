@@ -1,5 +1,9 @@
 # 饮品首版验证
 
+## 2026-12-16 正式发布
+
+用户明确“上线网站”。干净 main `898b81fba9916f76866256fde127509ef3eee1d5`，根测试 80/80，`npm run deploy:drink` 成功，Worker `7c1677d8-b17a-4432-9e4e-50a82a3c6200` 绑定 https://drink.betterclipboard.top/ 。Python urllib 首次请求 403；curl 与内置浏览器首页均 200。浏览器工作区加载，`/api/config` 200、drink-production、configured=true、protocol=1；`index-L-nichDo.js`、`index-BnubVnPR.css`、`sw.js` 返回 200，SHA-256 与本地生产产物一致，Service Worker 已激活。未实测生产登录、跨设备同步、断网及真机。
+
 ## 2026-12-16 茶底库自适应布局
 
 行距随列间留白调整：390、1200、1354、1440、1920、2200px 实测行距分别约 16、21、46、48、48、30px，桌面卡宽始终 410px。

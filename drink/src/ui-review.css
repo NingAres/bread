@@ -249,6 +249,16 @@ html,.recipe-list,.modal-content,.source-grid,textarea,.conflict-choice pre { sc
   justify-content:space-evenly; gap:16px; align-items:start; container:tea-grid / inline-size;
 }
 .base-grid > * { min-width:0; }
+/* Add half the extra horizontal spacing vertically, capped on wide screens. */
+@container tea-grid (min-width:836px) {
+  .base-grid > * { margin-block-end:clamp(0px, (100cqi - 836px) / 6, 32px); }
+}
+@container tea-grid (min-width:1262px) {
+  .base-grid > * { margin-block-end:clamp(0px, (100cqi - 1262px) / 8, 32px); }
+}
+@container tea-grid (min-width:1688px) {
+  .base-grid > * { margin-block-end:clamp(0px, (100cqi - 1688px) / 10, 32px); }
+}
 .base-grid .tea-card,.base-slot .add-card { width:100%; min-height:176px; }
 .base-grid .tea-card { padding-block:20px 23px; }
 .base-grid .tea-title { height:48px; }

@@ -105,3 +105,6 @@ HTTP检查：首页200，除Cloudflare自动注入的站点分析脚本外与本
 ## 2026-12-15 · 用户确认上线
 
 从干净 main `715d683dec7005d9d76bfe7c33e50c7d31632cc3` 执行 `npm run deploy:drink`，Worker `9768cc73-d948-4048-843e-e4deda6a3490` 已绑定 https://drink.betterclipboard.top/ 。首页 200，引用新版 JS 与 CSS；`index-BOlOEyPG.js`、`index-CzpvUrp-.css`、`sw.js` 均 200 且逐字节匹配。`/api/config` 200，drink-production、configured=true、protocol=1。内置浏览器实测工作区加载和新版脚本，存在活动 Service Worker。未实测生产登录、跨设备同步、断网刷新及真机。
+## 2026-12-16 · 账户面板（本地）
+
+内置浏览器 1000×700：模拟认证接口返回 401 时，登录窗保持 392×353px；Toast 中心 x=500，距底 32px。注册、找回密码和返回登录入口通过。模拟登录态核对昵称、邮箱、三项数量、同步和退出入口；弹窗本身获得焦点时无外框。登录视口 320/390/760/920/1440px、个人面板宽 292–392px 抽查无横向溢出。测试后刷新清除模拟。74 项测试和构建通过。未使用真实账号测试认证、邮件、同步或真机，未上线。

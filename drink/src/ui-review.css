@@ -91,7 +91,6 @@
 .account-profile { display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0; }
 .account-button .avatar { width: 43px; height: 43px; overflow: hidden; background: #d3e8db; }
 .account-button .avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.account-button .account-status { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 13px; font-weight: 400; color: #3d6c51; white-space: nowrap; }
 .steps-list li > div { flex-direction: row; align-items: baseline; gap: 15px; flex-wrap: nowrap; }
 .steps-list strong { font-variant-numeric: tabular-nums; }
 
@@ -139,7 +138,6 @@
 @media (max-width: 1180px) {
   .main-content::before { left: 49%; width: 155px; top: -38px; opacity: .65; }
   .account-profile { gap: 7px; }
-  .account-button .account-status { font-size: 12px; }
   .account-button .avatar { width: 40px; height: 40px; }
   .drink-vessel { width: 100px; flex-basis: 100px; }
   .mix-legend > span { font-size: 11px; }
@@ -156,7 +154,6 @@
   .jasmine-lower { display: none; }
   .account-button { width: auto; padding: 0; min-height: 0; }
   .account-button .avatar { width: 36px; height: 36px; }
-  .account-button .account-status, .account-profile > svg { display: none; }
   .composition { margin-top: 24px; }
   .mix-chart { gap: 13px; justify-content: center; }
   .drink-vessel { width: 110px; flex-basis: 110px; max-width: 44%; }

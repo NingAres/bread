@@ -1,9 +1,9 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { IconLeaf, IconPlus, IconX, IconPencil, IconCopy, IconTrash, IconSearch, IconCup, IconDroplet, IconCube, IconCoffee, IconMilk, IconApple, IconPlant, IconBottle, IconStar, IconNotebook, IconFlask, IconChevronLeft, IconChevronDown, IconCheck } from '@tabler/icons-react';
+import { IconLeaf, IconPlus, IconX, IconPencil, IconCopy, IconTrash, IconSearch, IconCup, IconDroplet, IconCube, IconCoffee, IconMilk, IconApple, IconPlant, IconBottle, IconStar, IconNotebook, IconFlask, IconChevronLeft, IconChevronRight, IconCheck, IconAlertCircle } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { runtime } from './data/runtime';
-import { AccountPanel } from './AccountPanel';
+import { AccountPanel, AccountAvatar } from './AccountPanel';
 import { categories, drinkTypes, money, number, calculate, convert, scaleRecipe, brewMetrics } from './model';
 import type { Ingredient, PreRecipe, Recipe, Trial } from './model';
 import type { Workspace } from './domain/workspace';
@@ -24,6 +24,16 @@ type Modal = {kind:'recipe'|'material'|'trial'|'account';id?:string} | {kind:'de
 /** 饮品工作台：配方导航、编辑对话框和结算展示，写入统一经过持久化事务。 */
 export default function App(){
   const cloud=useSyncExternalStore(runtime.subscribe,runtime.getSnapshot);
+  const [toast,setToast]=useState<{text:string;error:boolean;id:number}|null>(null);
+  const notify=useCallback((text:string,error=false)=>setToast({text,error,id:performance.now()}),[]);
+  useEffect(()=>{
+    if(cloud.error&&cloud.envelope)notify(cloud.error,true);
+  },[cloud.error,notify]);
+  useEffect(()=>{
+    if(!toast)return;
+    const timer=window.setTimeout(()=>setToast(null),toast.error?4500:2800);
+    return ()=>window.clearTimeout(timer);
+  },[toast]);
   const [creatingBase,setCreatingBase]=useState(false);
   const [view,setView]=useState<'recipes'|'library'|'bases'>('recipes'),[selected,setSelected]=useState(''),[search,setSearch]=useState(''),[filter,setFilter]=useState('全部'),[tab,setTab]=useState<'parts'|'steps'|'trials'>('parts'),[modal,setModalState]=useState<Modal|null>(null),[modalOpen,setModalOpen]=useState(false),[modalGeneration,setModalGeneration]=useState(0),[mobileDetail,setMobileDetail]=useState(false);
   // Retain the dialog descriptor while Radix plays its exit animation; clearing it would flash an empty form.
@@ -33,7 +43,8 @@ export default function App(){
   const {recipes,library,preRecipes}=workspace;
   const recipe=recipes.find(r=>r.id===selected)??recipes[0];
   const visible=recipes.filter(r=>(filter==='全部'||r.category===filter)&&r.name.toLowerCase().includes(search.toLowerCase()));
-  const status=cloud.saving?'保存中…':cloud.envelope!.conflicts.length?'有版本冲突':!cloud.online?'离线 · 本机已保存':cloud.needsLogin?'需重新登录':cloud.syncing?'同步中…':cloud.owner?(cloud.envelope!.dirty?'待同步':'已同步'):'本机已保存';
+  const signedIn=!!cloud.owner&&!cloud.needsLogin;
+  const status=cloud.envelope!.conflicts.length?'版本冲突':cloud.needsLogin?'请重新登录':!cloud.online?'离线':cloud.error?'同步异常':cloud.saving?'保存中':cloud.syncing?'同步中':signedIn?(cloud.envelope!.dirty?'待同步':cloud.lastSync?'已同步':'尚未同步'):'';
   async function edit(transform:(w:Workspace)=>Workspace,close=true){await runtime.edit(transform);if(close)setModal(null);}
   async function saveRecipe(r:Recipe,additions:Ingredient[]=[]){
     await edit(w=>({...w,library:[...w.library,...additions],recipes:w.recipes.some(i=>i.id===r.id)?w.recipes.map(i=>i.id===r.id?r:i):[...w.recipes,r]}));
@@ -72,9 +83,14 @@ export default function App(){
           <AddCard label="新建配方" onClick={()=>setModal({kind:'recipe'})}/>
         </div>
       </>}
-      <button className="account-button" aria-label="账户与数据" title={cloud.email||'账户与数据'} onClick={()=>setModal({kind:'account'})}><span className="account-profile"><span className="avatar"><img src={cloud.avatarUrl||'/art/default-avatar.png'} alt="" referrerPolicy="no-referrer" onError={event=>{if(!event.currentTarget.src.endsWith('/art/default-avatar.png'))event.currentTarget.src='/art/default-avatar.png';}}/></span><IconChevronDown size={17} stroke={1.7} aria-hidden="true"/></span><small className="account-status"><IconCheck size={17} aria-hidden="true"/>{status}</small></button>
+      <button className="account-button" aria-label={signedIn?'我的账户':'登录饮方'} title={cloud.email||'登录饮方'} onClick={()=>setModal({kind:'account'})}>
+        <span className="account-profile"><AccountAvatar/></span>
+        <span className="account-name"><strong>{signedIn?cloud.displayName||cloud.email.split('@')[0]:'登录饮方'}</strong>
+          {status&&<small>{status}</small>}
+        </span><IconChevronRight size={17} aria-hidden="true"/>
+      </button>
     </aside>
-    <main className="main-content" key={view}>{cloud.error&&<div className="error-banner" role="alert"><span>{cloud.error}</span><button className="icon-button" aria-label="关闭提示" onClick={runtime.clearError}><IconX size={18}/></button></div>}
+    <main className="main-content" key={view}>
       {view==='recipes'?(recipe?<><header className="page-header"><div><button className="mobile-back text-button" onClick={()=>setMobileDetail(false)}><IconChevronLeft size={18}/>配方列表</button><div className="title-line"><h1>{recipe.name}</h1><span className="category-label">{recipe.category}</span></div></div><div className="header-actions"><button className="icon-button" aria-label="复制配方" title="复制配方" onClick={()=>report(()=>saveRecipe({...structuredClone(recipe),id:uid(),name:`${recipe.name.slice(0,60)} · 副本`,trials:[]}))}><IconCopy size={18}/></button><button className="icon-button" aria-label="编辑配方" title="编辑配方" onClick={()=>setModal({kind:'recipe',id:recipe.id})}><IconPencil size={18}/></button><button className="icon-button danger" aria-label="删除配方" onClick={()=>setModal({kind:'delete',collection:'recipes',id:recipe.id})}><IconTrash size={18}/></button></div></header>
       <nav className="recipe-tabs" aria-label="配方详情">{([['parts','配方组成'],['steps','制作方法'],['trials','试做记录']] as const).map(([key,label])=><button key={key} className={tab===key?'selected':''} aria-current={tab===key?'page':undefined} onClick={()=>setTab(key)}>{label}{key==='trials'&&recipe.trials.length>0&&<small>{recipe.trials.length}</small>}</button>)}</nav>
       <div className="recipe-layout"><div className="recipe-body" key={recipe.id+tab}>{tab==='parts'?<><section><div className="section-heading"><h2>配方组成</h2><span className="muted"><Changing value={recipe.cups}/> 杯用量</span></div><RecipeParts recipe={recipe} workspace={workspace} onCreate={()=>setModal({kind:'material'})}
@@ -91,7 +107,10 @@ export default function App(){
         </div>
       </>}
     </main>
-    <Dialog.Root open={modalOpen} onOpenChange={open=>{if(!open)setModal(null);}}><Dialog.Portal><Dialog.Overlay className="modal-overlay"/><Dialog.Content aria-describedby={undefined} key={modalGeneration} className={`modal-content ${modal?.kind==='account'?'account-modal':''}`}><Dialog.Close className="modal-close icon-button" aria-label="关闭弹窗"><IconX size={22}/></Dialog.Close>{modal?.kind==='account'?<AccountPanel status={status}/>:<><Dialog.Title>{title}</Dialog.Title>{editor}</>}</Dialog.Content></Dialog.Portal></Dialog.Root>
+    {toast&&<div className="drink-toast" role={toast.error?'alert':'status'} key={toast.id}>
+      {toast.error?<IconAlertCircle size={19}/>:<IconCheck size={19}/>}{toast.text}
+    </div>}
+    <Dialog.Root open={modalOpen} onOpenChange={open=>{if(!open)setModal(null);}}><Dialog.Portal><Dialog.Overlay className="modal-overlay"/><Dialog.Content aria-describedby={undefined} key={modalGeneration} className={`modal-content ${modal?.kind==='account'?'account-modal':''}`}><Dialog.Close className="modal-close icon-button" aria-label="关闭弹窗"><IconX size={22}/></Dialog.Close>{modal?.kind==='account'?<AccountPanel notify={notify}/>:<><Dialog.Title>{title}</Dialog.Title>{editor}</>}</Dialog.Content></Dialog.Portal></Dialog.Root>
   </div>;
 }
 

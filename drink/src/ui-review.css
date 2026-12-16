@@ -339,7 +339,6 @@ html,.recipe-list,.modal-content,.source-grid,textarea,.conflict-choice pre { sc
   .tea-stats small { font-size: 11px; }
 }
 .settlement .coin-price { display:flex; align-items:center; gap:9px; margin-top:6px; font-size:32px; font-weight:750; color:#205d43; letter-spacing:.02em; font-variant-numeric:tabular-nums; }
-.settlement .cost-label { text-align:center; }
 .settlement .coin-price { justify-content:center; }
 .coin-price svg { flex:none; }
 .coin-price svg:first-child { transform:rotate(-9deg); }

@@ -273,8 +273,7 @@ function Settlement({recipe,library,bases,onScale}:{recipe:Recipe|RecipeSnapshot
   const partial = priced && !result.complete;
   return <aside className="settlement">
     <h2>配方结算</h2>
-    <span className="cost-label">{partial?'单杯已知成本':'单杯原料成本'}</span>
-    <strong aria-live="polite" className="cost-value coin-price" aria-label={priced?money(result.perCup):'暂无法计算'}>
+    <strong aria-live="polite" className="cost-value coin-price" aria-label={priced?`${partial?'单杯已知成本':'单杯原料成本'} ${money(result.perCup)}`:'暂无法计算'}>
       <svg viewBox="0 0 44 44" width="40" height="40" fill="none" aria-hidden="true">
         <circle cx="22" cy="23" r="18" fill="#efb856" stroke="#a96927" strokeWidth="2"/>
         <circle cx="22" cy="20" r="18" fill="#ffe09b" stroke="#b7792c" strokeWidth="2"/>

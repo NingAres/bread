@@ -245,8 +245,8 @@ html,.recipe-list,.modal-content,.source-grid,textarea,.conflict-choice pre { sc
   .sidebar .category-filter svg { height: 17px; }
 }
 .base-grid {
-  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));
-  gap:16px; align-items:start; container:tea-grid / inline-size;
+  display:grid; grid-template-columns:repeat(auto-fit,min(100%,410px));
+  justify-content:space-evenly; gap:16px; align-items:start; container:tea-grid / inline-size;
 }
 .base-grid > * { min-width:0; }
 .base-grid .tea-card,.base-slot .add-card { width:100%; min-height:176px; }
@@ -264,8 +264,8 @@ html,.recipe-list,.modal-content,.source-grid,textarea,.conflict-choice pre { sc
   transition:background .18s, border-color .18s, transform .18s;
 }
 .base-slot { display:grid; grid-template-columns:100%; container-type:inline-size; }
-/* Two 360px columns plus the gap. Keep field widths stable during expansion. */
-@container tea-grid (min-width:736px) {
+/* Two 410px columns plus the gap. Keep field widths stable during expansion. */
+@container tea-grid (min-width:836px) {
   .base-slot:has(.add-card) { grid-template-columns:50%; }
   .base-slot .tea-edit { overflow:clip; }
   .base-slot .tea-edit :is(.tea-title,.tea-stats) { width:calc(100cqi - 46px); }

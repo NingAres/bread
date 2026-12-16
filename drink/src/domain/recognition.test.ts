@@ -13,11 +13,48 @@ test('满杯红玉石榴保留合量、缺单位默认克，确认后可整份�
   assert.deepEqual(steps,[]);
   assert.deepEqual(rows.map(r=>r.name),['石榴汁','茉莉绿茶','冰块和水','冰糖糖浆','石榴']);
   assert.equal(rows[3].unit,'g');
-  const {items,additions}=resolveRows(rows,w);
+  const {items,additions,newBases}=resolveRows(rows,w);
   assert.equal(w.library.length,0);
   assert.deepEqual(items.map(p=>p.amount),[80,70,250,20,50]);
   assert.ok(additions.every(i=>i.packagePrice===null&&i.density===null));
-  validateWorkspace({...w,library:additions,recipes:[{id:'sample',name,category,steps,notes,items,cups:1,trials:[]}]});
+  assert.deepEqual(newBases.map(b=>b.name),['茉莉绿茶']);
+  assert.equal(items[1].preRecipeId,newBases[0].id);
+  assert.equal(additions.length,4);
+  validateWorkspace({...w,library:additions,preRecipes:newBases,recipes:[{id:'sample',name,category,steps,notes,items,cups:1,trials:[]}]});
+});
+
+test('先找近似原料和茶底，明确干茶仍取原料，茶底分次添加只建一次',()=>{
+  const w=exampleWorkspace();
+  const draft=recognize('奶茶\n牛奶90ml+茉莉绿茶70g+干茶茉莉绿茶2g+乌龙100ml+乌龙茶汤10ml',w);
+  assert.deepEqual(draft.rows[0].source,{ingredientId:'milk'});
+  assert.deepEqual(draft.rows[1].source,{preRecipeId:'jasmine-base'});
+  const {items,newBases,additions}=resolveRows(draft.rows,w);
+  assert.equal(items[2].ingredientId,'jasmine');
+  assert.deepEqual(additions,[]);
+  assert.equal(newBases.length,1);
+  assert.equal(items[3].preRecipeId,items[4].preRecipeId);
+  assert.equal(newBases[0].temperature,null);
+  assert.equal(w.preRecipes.length,1);
+});
+
+test('近似项并列时需指定，完全同名优先',()=>{
+  const w=exampleWorkspace();
+  const milk=w.library.find(i=>i.id==='milk')!;
+  w.library.push({...milk,id:'milk2',name:'纯牛奶'});
+  assert.throws(()=>resolveRows(recognize('牛奶50g',w).rows,w),/相近/);
+  assert.deepEqual(recognize('鲜牛奶50g',w).rows[0].source,{ingredientId:'milk'});
+});
+
+test('连写水果按各自用量或各字拆分，合量只计一次；品种和果汁不混用',()=>{
+  const w=emptyWorkspace();
+  const d=recognize('双柠\n香水柠檬10g黄柠檬20g+30g香水柠檬黄柠檬+苹果香蕉各5g+10g石榴20g石榴汁',w);
+  assert.deepEqual(d.rows.map(r=>[r.name,r.amount]),[
+    ['香水柠檬','10'],['黄柠檬','20'],['香水柠檬、黄柠檬','30'],['苹果','5'],['香蕉','5'],['石榴','10'],['石榴汁','20'],
+  ]);
+  assert.equal(resolveRows(d.rows,w).additions.length,7);
+  assert.ok(d.rows.every(r=>r.category==='水果'));
+  const hot=recognize('热饮\n燕麦20g+黄豆30g+红豆10g+绿豆5g',w);
+  assert.ok(hot.rows.every(r=>r.category==='豆谷坚果'));
 });
 
 test('复用同名茶底和原料，分次使用同一新增原料，保留体积单位与步骤',()=>{

@@ -22,7 +22,9 @@
 
 新建饮品配方 → 快速识别 → 粘贴名称、配料与做法 → 校对 → 确认新建。`src/domain/recognition.ts` 在本机解析，支持数量前置或后置、g／克、mL／毫升、cc、加号和分行。缺单位直接填 g，合量不拆分，原文存入备注。
 
-两种录入方式共用 `src/NewRecipe.tsx` 的 `RecipeRows`。配方组成可直接添加、填写或从库中选料；分类与单位点击切换，不加箭头。保存时优先使用明确选择，其余按去首尾空格的名称复用唯一同名原料或茶底；多项同名须指定来源。库外原料随配方同事务入库，同名分次用量只新增一条，取消不入库。
+两种录入方式共用 `src/NewRecipe.tsx` 的 `RecipeRows`。保存优先使用明确选择，其余按名称、别名和同类近似程度匹配；最高分并列须指定来源。茶默认查茶底库，干茶、茶叶和茶包查原料库。新茶底仅登记名称，泡制参数留空。配方与新增来源一起保存，分次使用只新增一条，取消不入库。
+
+2026-12-16 [Changed] `src/domain/materialMatch.ts:17`、`src/domain/recognition.ts:12`、`src/App.tsx:68` 处理匹配、茶底与连写水果；逐项给量或写「各」才拆分，合量保留。`src/MaterialIcon.tsx:4`、`src/CategoryPicker.tsx:73`、`src/NewRecipe.tsx:82` 按名称显示水果与豆谷图标。`src/domain/recognition.test.ts:7` 覆盖复用、去重和合量。内置浏览器校对 10 项，确认茉莉绿茶对应茉莉茶底、牛奶对应鲜牛奶，双柠各自用量正确；未保存测试配方。
 
 2026-12-15 [Changed] `src/Editors.tsx:31`、`src/CategoryPicker.tsx:68`、`src/recognition.css:27`、`src/category-picker.css:1` 调整选择控件和留白。`src/domain/recognition.test.ts:35` 覆盖手填、改名与去重。74/74、饮品构建通过；独立 localhost 空库先手填石榴汁，再识别满杯红玉石榴，刷新确认共 5 项且石榴汁唯一。未验真机及生产同步。
 

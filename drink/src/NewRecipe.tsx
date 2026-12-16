@@ -5,21 +5,22 @@ import { classify, recognize, resolveRows } from './domain/recognition';
 import type { Row } from './domain/recognition';
 import type { Workspace } from './domain/workspace';
 import { categories, drinkTypes } from './model';
-import type { Ingredient, Recipe } from './model';
+import type { Ingredient, PreRecipe, Recipe } from './model';
 import { CategoryPicker } from './CategoryPicker';
 import { MaterialIcon } from './MaterialIcon';
 import './recognition.css';
 
 const example='满杯红玉石榴\n\n80g石榴汁+70g茉莉绿茶+250g冰块和水+20冰糖糖浆+50g石榴';
-type Props={workspace:Workspace;onSave:(r:Recipe,additions?:Ingredient[])=>Promise<void>;onCancel:()=>void};
+const entryCategories=[...categories,'茶底'] as const;
+type Props={workspace:Workspace;onSave:(r:Recipe,additions?:Ingredient[],newBases?:PreRecipe[])=>Promise<void>;onCancel:()=>void};
 
 export function NewRecipe({workspace,onSave,onCancel}:Props){
   const [quick,setQuick]=useState(false),[text,setText]=useState('');
   const [draft,setDraft]=useState<ReturnType<typeof recognize>>();
   const [cups,setCups]=useState(1),[manual,setManual]=useState<Row[]>([]);
   function save(recipe:Recipe,rows:Row[]){
-    const {items,additions}=resolveRows(rows,workspace);
-    return onSave({...recipe,items},additions);
+    const {items,additions,newBases}=resolveRows(rows,workspace);
+    return onSave({...recipe,items},additions,newBases);
   }
   return <>
     <div className="recognition-tabs">
@@ -78,11 +79,11 @@ function RecipeRows({workspace,rows,onChange}:{workspace:Workspace;rows:Row[];on
         return <div className="recognized-item" key={i}>
           <div className="recognized-row">
             {current?<button type="button" className="recognized-name matched-source" aria-haspopup="dialog" title="更换原料或茶底" onClick={()=>setPicking(i)}>
-              <span className="category-trigger"><MaterialIcon category={'category' in current?current.category:'预制配方'} size={21}/>{'category' in current?current.category:'预制配方'}</span>
+              <span className="category-trigger"><MaterialIcon name={current.name} category={'category' in current?current.category:'茶底'} size={21}/>{'category' in current?current.category:'茶底'}</span>
               <strong>{current.name}</strong><IconArrowsExchange size={18}/>
             </button>:
               <div className="recognized-name">
-                <CategoryPicker label={`第${i+1}项分类`} options={categories} value={row.category} onChange={category=>update(i,{category,categoryChosen:true})}/>
+                <CategoryPicker name={row.name} label={`第${i+1}项分类`} options={entryCategories} value={row.category} onChange={category=>update(i,{category,categoryChosen:true})}/>
                 <input aria-label={`原料${i+1}`} placeholder="原料名称" autoFocus={!row.name} required maxLength={80} value={row.name} onChange={e=>update(i,{name:e.target.value,category:row.categoryChosen?row.category:classify(e.target.value)})}/>
                 {!!sources.length&&<button type="button" className="icon-button" aria-label={`为${row.name}选原料或茶底`} title="选原料或茶底" aria-haspopup="dialog" onClick={()=>setPicking(i)}><IconArrowsExchange size={18}/></button>}
               </div>}

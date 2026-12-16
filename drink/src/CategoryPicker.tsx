@@ -4,12 +4,14 @@ import { MaterialIcon } from './MaterialIcon';
 import type { Category, DrinkType } from './model';
 import './category-picker.css';
 
-type Props<T extends Category|DrinkType|'全部'> = {
+type Choice=Category|DrinkType|'茶底'|'全部';
+type Props<T extends Choice> = {
+  name?:string;
   options:readonly T[]; value:T; label:string; onChange:(value:T)=>void; onPick?:(value:T)=>void;
 };
 
 /** 同一组卡片既可直接展示，也可收进紧凑的下拉面板。 */
-export function CategoryCards<T extends Category|DrinkType|'全部'>({options,value,label,onChange,onPick}:Props<T>){
+export function CategoryCards<T extends Choice>({options,value,label,onChange,onPick}:Props<T>){
   const columns=options.length===6?3:4;
   const filter=options[0]==='全部'&&!onPick;
   return <div className={filter?'category-picker category-filter':'category-picker'} role="radiogroup" aria-label={label} style={filter?undefined:{gridTemplateColumns:`repeat(${columns},minmax(0,1fr))`}}>
@@ -31,7 +33,7 @@ export function CategoryCards<T extends Category|DrinkType|'全部'>({options,va
 }
 
 /** 顶层弹出避免被可滚动的表单裁切；关闭后焦点回到原行。 */
-export function CategoryPicker<T extends Category|DrinkType|'全部'>(props:Props<T>){
+export function CategoryPicker<T extends Choice>(props:Props<T>){
   const id=useId(),trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
   const [expanded,setExpanded]=useState(false);
   useEffect(()=>{
@@ -68,7 +70,7 @@ export function CategoryPicker<T extends Category|DrinkType|'全部'>(props:Prop
   return <>
     <button type="button" className="category-trigger" ref={trigger} aria-label={`${props.label}：${props.value}`}
       aria-controls={id} aria-expanded={expanded} popoverTarget={id} onClick={e=>{e.preventDefault();open();}}>
-      <MaterialIcon category={props.value} size={21}/><span>{props.value}</span>
+      <MaterialIcon name={props.name} category={props.value} size={21}/><span>{props.value}</span>
     </button>
     <div id={id} popover="auto" ref={panel} className="category-popover"
       onToggle={e=>setExpanded(e.currentTarget.matches(':popover-open'))}

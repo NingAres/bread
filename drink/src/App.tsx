@@ -60,8 +60,8 @@ export default function App(){
   const signedIn=!!cloud.owner&&!cloud.needsLogin;
   const status=cloud.envelope!.conflicts.length?'版本冲突':cloud.needsLogin?'请重新登录':!cloud.online?'离线':cloud.error?'同步异常':cloud.saving?'保存中':cloud.syncing?'同步中':signedIn?(cloud.envelope!.dirty?'待同步':cloud.lastSync?'已同步':'尚未同步'):'';
   async function edit(transform:(w:Workspace)=>Workspace,close=true){await runtime.edit(transform);if(close)setModal(null);}
-  async function saveRecipe(r:Recipe,additions:Ingredient[]=[]){
-    await edit(w=>({...w,library:[...w.library,...additions],recipes:w.recipes.some(i=>i.id===r.id)?w.recipes.map(i=>i.id===r.id?r:i):[...w.recipes,r]}));
+  async function saveRecipe(r:Recipe,additions:Ingredient[]=[],newBases:PreRecipe[]=[]){
+    await edit(w=>({...w,library:[...w.library,...additions],preRecipes:[...w.preRecipes,...newBases],recipes:w.recipes.some(i=>i.id===r.id)?w.recipes.map(i=>i.id===r.id?r:i):[...w.recipes,r]}));
     if(!recipes.some(i=>i.id===r.id)){setTab('parts');setSearch('');setFilter('全部');}
     setSelected(r.id);setView('recipes');setMobileDetail(true);
   }

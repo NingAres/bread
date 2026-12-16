@@ -1,4 +1,5 @@
-import { Activity, useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { IconLeaf, IconPlus, IconX, IconPencil, IconTrash, IconSearch, IconCup, IconDroplet, IconCube, IconCoffee, IconMilk, IconApple, IconPlant, IconBottle, IconNotebook, IconFlask, IconChevronLeft, IconChevronRight, IconCheck, IconAlertCircle } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
@@ -40,13 +41,43 @@ export default function App(){
   },[toast]);
   const [view,setView]=useState<'recipes'|'library'|'bases'>('recipes');
   const [creatingBase,setCreatingBase]=useState(false);
-  const [material,setMaterial]=useState<{id?:string}|null>(null);
+  const [material,setMaterial]=useState<{id?:string;y:number}|null>(null);
+  const libraryPage=useRef<HTMLElement>(null);
+  // Share one transition name between the exact tapped card (or plus) and its editor.
+  function changeMaterial(next:typeof material,savedId?:string){
+    const page=libraryPage.current;
+    if(!page?.offsetHeight){setMaterial(next);return;}
+    const id=next?.id??savedId??material?.id;
+    const anchor=()=>page.querySelector<HTMLElement>(`[data-material="${CSS.escape(id??'')}"]`)
+      ??page.querySelector<HTMLElement>('.library-heading button')!;
+    const before=next?anchor():page;
+    let destination:HTMLElement|null=null;
+    function update(){
+      flushSync(()=>setMaterial(next));
+      window.scrollTo(0,next?0:material?.y??0);
+      const after=next?page:anchor();
+      if(!next)after?.scrollIntoView({block:'nearest',behavior:'instant'});
+      return after;
+    }
+    if(!document.startViewTransition||!matchMedia('(max-width:760px) and (prefers-reduced-motion:no-preference)').matches){
+      update();return;
+    }
+    before.style.viewTransitionName='material-zoom';
+    const transition=document.startViewTransition(()=>{
+      before.style.viewTransitionName='';
+      destination=update();
+      if(destination)destination.style.viewTransitionName='material-zoom';
+    });
+    void transition.finished.finally(()=>{
+      if(destination)destination.style.viewTransitionName='';
+    });
+  }
   const [positions,setPositions]=useState<Record<string,{search:string;filter:string;y:number}>>({});
   const [selected,setSelected]=useState(''),[search,setSearch]=useState(''),[filter,setFilter]=useState('全部'),[tab,setTab]=useState<'parts'|'steps'|'trials'>('parts'),[modal,setModalState]=useState<Modal|null>(null),[modalOpen,setModalOpen]=useState(false),[modalGeneration,setModalGeneration]=useState(0),[mobileDetail,setMobileDetail]=useState(false);
   // Retain the dialog descriptor while Radix plays its exit animation; clearing it would flash an empty form.
   function setModal(next:Modal|null){
     if(next?.kind==='material'&&view==='library'&&matchMedia('(max-width:760px)').matches){
-      setMaterial(next);window.scrollTo(0,0);return;
+      changeMaterial({id:next.id,y:window.scrollY});return;
     }
     if(next){setModalState(next);setModalGeneration(value=>value+1);}setModalOpen(next!==null);
   }
@@ -81,11 +112,11 @@ export default function App(){
   }
   const query=(page:typeof view)=>page===view?search:positions[page]?.search??'';
   const libraryFilter=view==='library'?filter:positions.library?.filter??'全部';
-  function materialForm(id:string|undefined,close:()=>void){
+  function materialForm(id:string|undefined,close:(savedId?:string)=>void){
     return <IngredientEditor initialCategory={categories.find(c=>c===libraryFilter)} item={library.find(i=>i.id===id)}
-      onCancel={close} onSave={async item=>{
+      onCancel={()=>close()} onSave={async item=>{
         await edit(w=>({...w,library:w.library.some(i=>i.id===item.id)?w.library.map(i=>i.id===item.id?item:i):[...w.library,item]}),false);
-        close();
+        close(item.id);
       }}/>;
   }
   async function saveBase(base:PreRecipe,additions:Ingredient[]){
@@ -144,16 +175,16 @@ export default function App(){
     </main>
     </Activity>
     <Activity mode={view==='library'?'visible':'hidden'}>
-      <main className="main-content">
+      <main className="main-content" ref={libraryPage}>
         {material?<><header className="page-header"><h1>{material.id?'编辑原料':'添加原料'}</h1></header>
-          {materialForm(material.id,()=>setMaterial(null))}</>:<>
-          <header className="page-header library-heading"><h1>原料库</h1><button className="icon-button" aria-label="添加原料" onClick={()=>setModal({kind:'material'})}><IconPlus size={26}/></button></header>
+          {materialForm(material.id,savedId=>changeMaterial(null,savedId))}</>:<>
+          <header className="page-header library-heading"><h1>原料库</h1><button className="icon-button" data-material="" aria-label="添加原料" onClick={()=>setModal({kind:'material'})}><IconPlus size={26}/></button></header>
           <CategoryCards label="原料分类" options={['全部',...categories]} value={categories.find(t=>t===libraryFilter)??'全部'} onChange={setFilter}/>
           <div className="library-grid">{library.filter(i=>(libraryFilter==='全部'||i.category===libraryFilter)&&i.name.includes(query('library'))).map(raw=>{
             const editRaw=()=>setModal({kind:'material',id:raw.id});
             const action=row({collection:'library',id:raw.id});
             return <SwipeRow key={raw.id} name={raw.name} action={action}>
-              <article className="library-item"><button className="library-main" onClick={editRaw}><MaterialSummary item={raw}/></button></article>
+              <article className="library-item" data-material={raw.id}><button className="library-main" onClick={editRaw}><MaterialSummary item={raw}/></button></article>
             </SwipeRow>;
           })}</div>
           {!library.length&&<div className="journal-empty"><IconPlant size={40}/><h3>暂无原料</h3></div>}

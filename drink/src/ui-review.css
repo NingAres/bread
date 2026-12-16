@@ -54,11 +54,28 @@
 .sidebar-heading small { margin:0; line-height:1; }
 .search-field:focus-within { border-color:#428560; box-shadow:0 0 0 2px #44886524; }
 .search-field input:focus,.inline-metrics input:focus { outline:none; }
+html,.recipe-list,.modal-content,.source-grid,textarea,.conflict-choice pre { scrollbar-width:none; }
+::-webkit-scrollbar:vertical { width:0; }
 .library-heading { align-items:center; flex-wrap:nowrap; }
 .library-heading .icon-button { color:var(--accent); }
-.recipe-heading .title-line { flex-direction:column; align-items:center; text-align:center; gap:8px; }
-.recipe-heading h1 { overflow-wrap:anywhere; max-width:100%; }
-.recipe-heading .category-label { display:inline-flex; align-items:center; gap:5px; border-radius:16px; }
+.recipe-heading .title-line { flex-wrap:nowrap; justify-content:center; align-items:flex-end; text-align:center; gap:8px; }
+.recipe-heading h1 { overflow-wrap:anywhere; min-width:0; }
+.recipe-heading .category-label { display:inline-flex; align-items:center; flex:none; gap:4px; padding:4px 8px; margin-bottom:2px; border-radius:16px; white-space:nowrap; }
+/* Keep both text snapshots at their native size. Only the empty surface changes geometry. */
+::view-transition-group(material-zoom) {
+  animation-duration:250ms; animation-delay:60ms; animation-fill-mode:both;
+  animation-timing-function:cubic-bezier(.22,.72,.24,1);
+  overflow:clip; border-radius:12px; background:white; box-shadow:0 3px 16px #17473512;
+}
+::view-transition-old(material-zoom),::view-transition-new(material-zoom) {
+  width:100%; height:100%; object-fit:none; object-position:top left; mix-blend-mode:normal;
+}
+::view-transition-old(material-zoom) { animation:material-out 60ms ease-out both; }
+::view-transition-new(material-zoom) { animation:material-in 100ms ease-out 310ms both; }
+:root:has(.view-library)::view-transition-old(root) { animation:material-out 100ms ease-out both; }
+:root:has(.view-library)::view-transition-new(root) { animation:material-in 150ms ease-out 100ms both; }
+@keyframes material-out { from { opacity:1; } to { opacity:0; } }
+@keyframes material-in { from { opacity:0; } to { opacity:1; } }
 @media(min-width:761px) {
   .recipe-heading { display:grid; grid-template-columns:minmax(140px,1fr) minmax(0,2fr) minmax(140px,1fr); gap:0; }
   .recipe-heading>div:first-child { grid-column:2; }
@@ -334,7 +351,7 @@
 .source-grid {
   display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: start;
   gap: 8px; height: min(32dvh, 288px); overflow: auto; padding: 3px;
-  scrollbar-gutter: stable; overscroll-behavior: contain;
+  overscroll-behavior: contain;
 }
 .source-grid.short-list { height: auto; max-height: 32dvh; }
 .source-grid p { grid-column: 1/-1; }

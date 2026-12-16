@@ -5,6 +5,16 @@ import { parseSteps } from './domain/recognition';
 import { SwipeRow, useInlineForm, type RowActions } from './RowActions';
 import { number, type Step } from './model';
 
+export function StepContent({step}:{step:Step}){
+  return <>
+    <p>{step.text}</p>
+    {(step.temperature!==null||step.minutes!==null)&&<div className="method-metrics">
+      {step.temperature!==null&&<b>{number(step.temperature)}<small>°C</small></b>}
+      {step.minutes!==null&&<b>{number(step.minutes)}<small>min</small></b>}
+    </div>}
+  </>;
+}
+
 type Hold = {
   pointer:number; startY:number; from:number; to:number;
   bounds:DOMRect[]; scroll:number;
@@ -137,11 +147,7 @@ export function StepTimeline({steps,onChange,row,recipeId}:{
           <span className="step-grip" tabIndex={0} role="button" aria-label={`调整步骤 ${index+1} 顺序`} title="拖动排序" onKeyDown={e=>{
             if(!busy&&!draft&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();move(index,index+(e.key==='ArrowUp'?-1:1));}
           }}><IconGripVertical size={17}/></span>
-          <p>{step.text}</p>
-          {(step.temperature!==null||step.minutes!==null)&&<div className="method-metrics">
-            {step.temperature!==null&&<b>{number(step.temperature)}<small>°C</small></b>}
-            {step.minutes!==null&&<b>{number(step.minutes)}<small>min</small></b>}
-          </div>}
+          <StepContent step={step}/>
           <button className="icon-button step-more" disabled={busy} aria-label={`编辑步骤 ${index+1}`} onClick={()=>edit(step)}><IconPencil size={17}/></button>
         </div>
         </SwipeRow>
@@ -149,6 +155,6 @@ export function StepTimeline({steps,onChange,row,recipeId}:{
       {adding&&<li key={draft.id}><span className="method-index">{steps.length+1}</span>{editor(draft)}</li>}
     </ol>
     {error&&<p className="form-error" role="alert">{error}</p>}
-    {!draft&&<button className="append-step" disabled={busy} onClick={()=>edit()}><IconPlus size={18}/>添加步骤</button>}
+    {!adding&&<button className="append-step" disabled={busy} onClick={()=>edit()}><IconPlus size={18}/>添加步骤</button>}
   </section>;
 }

@@ -36,8 +36,25 @@
 .trial-card .improve-choice { display:flex; align-items:center; gap:8px; margin-block:12px; font-size:14px; }
 .improve-choice input { width:17px; height:17px; min-height:0; accent-color:var(--accent); margin:0; }
 .trial-card textarea { display:block; font-size:14px; margin-top:8px; resize:vertical; }
-.trial-card > p,.trial-card .details { margin-top:14px; }
-.trial-card .details { font-size:13px; color:#587264; }
+.trial-card > p { margin-top:14px; }
+.trial-card textarea[hidden] { display:none; }
+article.trial-card { position:relative; }
+.trial-edit-hit { position:absolute; inset:0; width:100%; border:0; background:transparent; border-radius:inherit; }
+.trial-card [data-delete],.trial-card .snapshot-link { position:relative; }
+.trial-card .snapshot-link { margin-top:12px; font-size:14px; }
+.modal-content.recipe-confirm { width:min(390px,92vw); }
+.recipe-confirm p { overflow-wrap:anywhere; color:var(--muted); }
+.modal-content:has(.snapshot-view) { width:min(990px,94vw); }
+.snapshot-view .section-heading { font-size:14px; color:var(--muted); }
+.snapshot-view .method-panel { margin-top:22px; }
+.snapshot-view .method-card { display:flex; flex-wrap:wrap; }
+.snapshot-view .method-index { cursor:default; touch-action:auto; }
+.snapshot-view .settlement { align-self:start; }
+.snapshot-view .ingredient-main { min-width:0; }
+@media(max-width:820px){
+  .snapshot-view .recipe-layout { display:block; }
+  .snapshot-view .settlement { margin-top:16px; }
+}
 @container (max-width:340px) {
   .trial-panel .trial-card { padding:10px; }
   .trial-form .trial-stars { gap:2px; }
@@ -60,13 +77,16 @@
   background:#1c3d30; color:#fff; box-shadow:0 5px 18px #143e322b; font-size:14px;
 }
 .removal-notices button {
-  display:inline-flex; gap:4px; align-items:center; padding:0 3px; min-height:36px;
+  display:inline-flex; justify-content:center; align-items:center; margin-left:12px; padding:0; width:36px; min-height:36px;
   color:#b5f2cf; background:none; font-weight:600; border:none; pointer-events:auto;
 }
 @media (prefers-reduced-motion:no-preference) {
   .removal-notices > div,.trial-form { animation:drink-content-enter .2s ease-out; }
   :is(.trial-card,.page-header)[data-armed],
-  [data-armed] > .tea-card { animation:row-nudge .32s ease-out; }
+  [data-armed] > .tea-card,.swipe-row[data-armed] { animation:row-nudge .32s ease-out; }
+  .trial-stars button svg { transition:fill .22s ease,scale .2s ease; }
+  .trial-stars button[aria-pressed=true] svg { animation:star-pick .34s ease-out; }
+  @keyframes star-pick { 0% {scale:.84} 48% {scale:1.27;rotate:-9deg} 100% {scale:1;rotate:0deg} }
   .swipe-row[data-armed] .swipe-delete { animation:delete-pulse 1s ease-in-out 4; }
   @keyframes delete-pulse { 50% { background:#e3614b; box-shadow:0 0 0 4px #d34a3626; } }
   @keyframes row-nudge { 20% {translate:-4px} 42% {translate:3px} 66% {translate:-2px} 84% {translate:1px} }

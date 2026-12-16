@@ -44,13 +44,20 @@ export function BrewPanel(props:Props){
   const ratio=base?brewMetrics(base,library).ratio:null;
   if(!base||editing)return <BrewFields {...props} ratio={ratio} onCancel={()=>{setEditing(false);props.onCancel?.();}}/>;
   return <button type="button" className="tea-card" aria-label={`编辑茶底${base.name}`} onClick={()=>setEditing(true)}>
-    <span className="tea-title"><IconLeaf size={22}/>{base.name}</span>
+    <TeaContent base={base} library={library}/>
+  </button>;
+}
+
+export function TeaContent({base,library}:{base:PreRecipe;library:Ingredient[]}){
+  const {ratio}=brewMetrics(base,library);
+  return <>
+    <span className="tea-title"><IconLeaf size={22}/><span title={base.name}>{base.name}</span></span>
     <span className="tea-stats">
       <span><b>{ratio===null?'—':`1:${number(ratio)}`}</b>茶水比</span>
       <span><b>{base.temperature===null?'—':<>{number(base.temperature)}<small>°C</small></>}</b>温度</span>
       <span><b>{base.minutes===null?'—':<>{number(base.minutes)}<small>min</small></>}</b>泡制时长</span>
     </span>
-  </button>;
+  </>;
 }
 
 function BrewFields({base,library,ratio,onSave,onCancel}:Props&{ratio:number|null}){

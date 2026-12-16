@@ -4,6 +4,7 @@ import { IconArrowBackUp, IconTrash } from '@tabler/icons-react';
 import { runtime } from './data/runtime';
 import { referenceWarning, takeRecord, type Target } from './domain/deletion';
 import { removeRow } from './removeRow';
+import * as Dialog from '@radix-ui/react-dialog';
 
 /** Ignore the nested picker and navigation between retained workspace pages. */
 export function useInlineForm(cancel:()=>void,active=true){
@@ -31,9 +32,10 @@ export function useRowActions(scope:string|undefined,notify:(text:string,error:b
   const [armed,setArmed]=useState<{key:string;until:number;button:HTMLButtonElement}|null>(null);
   const [revealed,setRevealed]=useState<{key:string;until:number}|null>(null);
   const [undos,setUndos]=useState<Undo[]>([]);
+  const [confirmation,setConfirmation]=useState<{name:string;confirm:()=>void}|null>(null);
   const deleting=useRef(new Set<string>());
   const restoring=useRef(new Set<Undo>());
-  useEffect(()=>{setArmed(null);setRevealed(null);setUndos([]);},[scope]);
+  useEffect(()=>{setArmed(null);setRevealed(null);setUndos([]);setConfirmation(null);},[scope]);
   useEffect(()=>{
     if(!revealed)return;
     const close=()=>{setRevealed(null);setArmed(null);};
@@ -96,12 +98,22 @@ export function useRowActions(scope:string|undefined,notify:(text:string,error:b
     async function remove(event:MouseEvent<HTMLButtonElement>){
       if(deleting.current.has(key)||scope!==scopeNow())return;
       const button=event.currentTarget;
+      if(target.collection==='recipes'){
+        const recipe=runtime.getSnapshot().envelope?.workspace.recipes.find(r=>r.id===target.id);
+        setArmed(null);setRevealed(null);
+        if(recipe)setConfirmation({name:recipe.name,confirm:()=>void commit(button)});
+        return;
+      }
       if(armed?.key!==key||armed.button!==button||armed.until<=Date.now()){
         const until=Date.now()+4000;
         setRevealed(button.matches('.swipe-delete')?{key,until}:null);
         setArmed({key,until,button});return;
       }
       setArmed(null);setRevealed(null);
+      await commit(button);
+    }
+    async function commit(button:HTMLButtonElement){
+      if(deleting.current.has(key)||scope!==scopeNow())return;
       const warning=referenceWarning(runtime.getSnapshot().envelope!.workspace,target);
       if(warning){notify(warning,true);return;}
       deleting.current.add(key);
@@ -132,10 +144,21 @@ export function useRowActions(scope:string|undefined,notify:(text:string,error:b
     return {props:{'data-row':key,'data-armed':confirming&&!revealed||undefined},
       remove,reveal,open:revealed?.key===key,confirming};
   }
-  const feedback=<div className="removal-notices" aria-live="polite">
+  const feedback=<><Dialog.Root open={!!confirmation} onOpenChange={open=>{if(!open)setConfirmation(null);}}>
+    <Dialog.Portal><Dialog.Overlay className="modal-overlay"/>
+      <Dialog.Content className="modal-content recipe-confirm" role="alertdialog">
+        <Dialog.Title>删除整份配方？</Dialog.Title>
+        <Dialog.Description>「{confirmation?.name}」和它的试做记录将一起删除。</Dialog.Description>
+        <div className="modal-actions">
+          <Dialog.Close className="secondary">取消</Dialog.Close>
+          <button className="primary destructive" onClick={()=>{setConfirmation(null);confirmation?.confirm();}}>删除配方</button>
+        </div>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root><div className="removal-notices" aria-live="polite">
     {armed&&<div key={armed.key}>若要删除请再点一次。</div>}
-    {undos.map(u=><div key={u.key+u.until}>可在 5 秒内撤销删除。<button onClick={()=>void undo(u)}><IconArrowBackUp size={16}/>撤销</button></div>)}
-  </div>;
+    {undos.map(u=><div key={u.key+u.until}>可在 5 秒内撤销删除。<button aria-label="撤销" title="撤销" onClick={()=>void undo(u)}><IconArrowBackUp size={21}/></button></div>)}
+  </div></>;
   return {row,feedback};
 }
 

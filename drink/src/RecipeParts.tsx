@@ -7,6 +7,14 @@ import { calculate, number, type Part, type Recipe } from './model';
 import type { Workspace } from './domain/workspace';
 import './recipe-parts.css';
 
+export function PartContent({part,name,category}:ReturnType<typeof calculate>['rows'][number]){
+  return <>
+    <span className="material-icon"><MaterialIcon name={name} category={category} size={30}/></span>
+    <span><strong>{name}</strong><small>{category}</small></span>
+    <b className={part.unit==='g'?'mass':'volume'}><span className="changing-value" key={part.amount}>{number(part.amount)}</span> <small>{part.unit}</small></b>
+  </>;
+}
+
 export function RecipeParts({recipe,workspace,onCreate,onUpdate,row}:{
   row:RowActions;
   recipe:Recipe;
@@ -36,17 +44,16 @@ export function RecipeParts({recipe,workspace,onCreate,onUpdate,row}:{
     }}/>;
   }
   return <div className="ingredient-rows">
-    {rows.map(({part,name,category})=>{
+    {rows.map(item=>{
+      const {part,name}=item;
       if(draft?.part?.id===part.id)return editor(part);
       return <SwipeRow key={part.id} name={name} action={row({collection:'items',recipeId:recipe.id,id:part.id})}>
         <button className="ingredient-main ingredient-row" onClick={()=>edit(part)}>
-          <span className="material-icon"><MaterialIcon name={name} category={category} size={30}/></span>
-          <span><strong>{name}</strong><small>{category}</small></span>
-          <b className={part.unit==='g'?'mass':'volume'}><span className="changing-value" key={part.amount}>{number(part.amount)}</span> <small>{part.unit}</small></b>
+          <PartContent {...item}/>
         </button>
       </SwipeRow>;
     })}
     {draft&&!draft.part&&editor()}
-    {!draft&&<button ref={plus} className="part-add" aria-label="添加原料或茶底" onClick={()=>edit()}><IconPlus size={19}/></button>}
+    {(!draft||draft.part)&&<button ref={plus} className="part-add" aria-label="添加原料或茶底" onClick={()=>edit()}><IconPlus size={19}/></button>}
   </div>;
 }

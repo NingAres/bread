@@ -84,7 +84,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .account-syncing { animation: account-spin 1s linear infinite; }
-  .profile-view, .auth-view { animation: account-enter .22s ease-out; }
+  /* Translating the full-height form briefly overflows the scrollable dialog. */
+  .profile-view, .auth-view { animation: account-fade .18s ease-out; }
+  @keyframes account-fade { from { opacity: .45; } }
   .drink-toast { animation: account-enter .2s ease-out, toast-out .18s 2.62s ease-in forwards; }
   .drink-toast[role=alert] { animation-delay: 0s, 4.32s; }
   @keyframes toast-out { to { opacity: 0; translate: 0 4px; } }

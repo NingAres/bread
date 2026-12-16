@@ -1,20 +1,27 @@
-.detail-swipe {
-  display:flex; min-width:0; overflow-x:auto; overscroll-behavior-x:contain;
-  scroll-snap-type:x mandatory; scrollbar-width:none; user-select:none; border-radius:12px;
+.swipe-row {
+  position:relative; min-width:0; overflow:clip; touch-action:pan-y pinch-zoom;
+  user-select:none; -webkit-user-select:none; border-radius:12px;
 }
-.detail-swipe::-webkit-scrollbar { display:none; }
-.detail-swipe > :first-child { flex:0 0 100%; min-width:0; scroll-snap-align:start; }
-.detail-swipe .swipe-actions { display:flex; flex:0 0 78px; padding:4px 0 4px 8px; scroll-snap-align:end; }
-.detail-swipe .swipe-actions button { flex:1; color:#fff; background:#b64135; font-size:14px; border:0; border-radius:10px; }
-.detail-swipe button:focus-visible { outline-offset:-3px; }
-.ingredient-rows .detail-swipe { border-bottom:1px solid var(--line); border-radius:0; }
-.detail-swipe .ingredient-main { border:0; padding-inline:3px; }
+.swipe-row button:focus-visible { outline-offset:-3px; }
+.swipe-row .library-item { height:100%; }
+.swipe-row .library-item,.swipe-row .recipe-link { padding-right:54px; }
+.swipe-delete {
+  position:absolute; top:50%; right:4px; width:44px; height:44px; display:grid; place-items:center;
+  border:0; border-radius:50%; color:#b4362d; background:#ffebe6;
+  transform:translate(115%,-50%); visibility:hidden;
+  transition:transform 220ms cubic-bezier(.2,.7,.3,1),visibility 0s 220ms;
+}
+.swipe-row[data-open] .swipe-delete { transform:translate(0,-50%); visibility:visible; transition-delay:0s; }
+.swipe-row[data-open] .step-more { visibility:hidden; }
+.swipe-row[data-armed] .swipe-delete { background:#b4362d; color:white; }
+.ingredient-rows .swipe-row { border-bottom:1px solid var(--line); border-radius:0; }
+.swipe-row .ingredient-main { width:100%; border:0; padding-inline:3px 54px; }
 .ingredient-main b:is(.volume,.mass) { font-size:21px; font-weight:600; font-variant-numeric:tabular-nums; }
 .ingredient-main b.volume { color:#176747; }
 .ingredient-main b.mass { color:#855532; }
 .ingredient-main b:is(.volume,.mass) small { display:inline-block; min-width:22px; text-align:left; color:inherit; font-weight:500; }
 .step-grip:focus-visible { outline:2px solid var(--accent); outline-offset:-4px; border-radius:8px; }
-.moving .detail-swipe { box-shadow:0 10px 28px #13472e24; }
+.moving .swipe-row { box-shadow:0 10px 28px #13472e24; }
 
 .trial-panel { container-type:inline-size; }
 .trial-panel .trial-card { border:1px solid #dae9df; border-radius:16px; padding:14px 18px 18px; margin:0 0 14px; }
@@ -39,7 +46,6 @@
   .trial-card header small { order:3; flex-basis:100%; }
 }
 
-/* Highlight the visible card even when the swipe wrapper is display:contents. */
 :is(.trial-card,.page-header)[data-armed],
 [data-armed] > :is(.recipe-link,.library-item,.tea-card,.method-card,.ingredient-main) {
   background:#fff0eb; border-color:#e9bcb1; border-radius:12px;
@@ -60,6 +66,8 @@
 @media (prefers-reduced-motion:no-preference) {
   .removal-notices > div,.trial-form { animation:drink-content-enter .2s ease-out; }
   :is(.trial-card,.page-header)[data-armed],
-  [data-armed] > :is(.recipe-link,.library-item,.tea-card,.method-card,.ingredient-main) { animation:row-nudge .32s ease-out; }
+  [data-armed] > .tea-card { animation:row-nudge .32s ease-out; }
+  .swipe-row[data-armed] .swipe-delete { animation:delete-pulse 1s ease-in-out 4; }
+  @keyframes delete-pulse { 50% { background:#e3614b; box-shadow:0 0 0 4px #d34a3626; } }
   @keyframes row-nudge { 20% {translate:-4px} 42% {translate:3px} 66% {translate:-2px} 84% {translate:1px} }
 }

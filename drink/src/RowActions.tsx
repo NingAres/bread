@@ -127,7 +127,10 @@ export function useRowActions(scope:string|undefined,notify:(text:string,error:b
       setArmed(null);
       setRevealed(open?{key,until:Date.now()+5000}:null);
     }
-    return {props:{'data-row':key,'data-armed':armed?.key===key||undefined},remove,reveal,open:revealed?.key===key};
+    // Desktop shows the same recipe in both the list and the heading.
+    const confirming=armed?.key===key;
+    return {props:{'data-row':key,'data-armed':confirming&&!revealed||undefined},
+      remove,reveal,open:revealed?.key===key,confirming};
   }
   const feedback=<div className="removal-notices" aria-live="polite">
     {armed&&<div key={armed.key}>若要删除请再点一次。</div>}
@@ -140,8 +143,8 @@ export function useRowActions(scope:string|undefined,notify:(text:string,error:b
 export function SwipeRow({name,action,children}:{name:string;action:ReturnType<RowActions>;children:ReactNode}){
   const drag=useRef<{x:number;y:number;id:number}|null>(null);
   const moved=useRef(false);
-  const armed=action.open&&action.props['data-armed'];
-  return <div {...action.props} className="swipe-row" data-open={action.open||undefined} onPointerDown={e=>{
+  const armed=action.open&&action.confirming;
+  return <div {...action.props} className="swipe-row" data-open={action.open||undefined} data-armed={armed||undefined} onPointerDown={e=>{
     if(!e.isPrimary||e.button!==0)return;
     moved.current=false;
     if((e.target as Element).closest('.step-grip,[data-delete]'))return;

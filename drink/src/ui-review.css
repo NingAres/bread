@@ -60,7 +60,7 @@
 .recipe-heading h1 { overflow-wrap:anywhere; max-width:100%; }
 .recipe-heading .category-label { display:inline-flex; align-items:center; gap:5px; border-radius:16px; }
 @media(min-width:761px) {
-  .recipe-heading { display:grid; grid-template-columns:1fr minmax(0,2fr) 1fr; gap:0; }
+  .recipe-heading { display:grid; grid-template-columns:minmax(140px,1fr) minmax(0,2fr) minmax(140px,1fr); gap:0; }
   .recipe-heading>div:first-child { grid-column:2; }
   .recipe-heading .header-actions { justify-self:end; }
 }

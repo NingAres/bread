@@ -32,6 +32,17 @@ export function validateWorkspace(value:unknown): Workspace {
   for(const p of value.preRecipes){base(p);assert(p.parts.every(i=>ids.has(i.ingredientId)),'茶底引用的原料不存在');}unique(value.preRecipes as PreRecipe[]);
   for(const r of value.recipes){object(r);text(r.id,'配方编号');definition(r);list(r.trials,'试做记录',1000);
     for(const t of r.trials){object(t);text(t.id,'试做编号');text(t.date,'试做日期',40);assert(/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&!Number.isNaN(Date.parse(t.date)),'试做日期无效');numeric(t.score,'评分',1,5);assert(Number.isInteger(t.score),'评分应为整数');text(t.notes,'试做笔记',10000,true);text(t.changes,'改良记录',10000,true);numeric(t.cost,'历史成本');assert(typeof t.complete==='boolean','历史成本状态无效');object(t.snapshot);definition(t.snapshot);list(t.snapshot.materials,'快照原料');list(t.snapshot.bases,'快照茶底',200);for(const m of t.snapshot.materials)material(m);for(const b of t.snapshot.bases)base(b);}
+    // Older trials only have a calendar date and an overall score.
+    for(const trial of r.trials as Trial[]){
+      if(trial.time!==undefined)assert(typeof trial.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(trial.time),'试做时间无效');
+      if(trial.needsImprovement!==undefined)assert(typeof trial.needsImprovement==='boolean','改良状态无效');
+      if(trial.ratings!==undefined){
+        object(trial.ratings);
+        for(const score of [trial.ratings.blend,trial.ratings.sweetness,trial.ratings.texture]){
+          numeric(score,'分项评分',1,5);assert(Number.isInteger(score),'评分应为整数');
+        }
+      }
+    }
     unique(r.trials as Trial[]);
     for(const p of r.items as Part[])assert(p.ingredientId ? ids.has(p.ingredientId) : (value.preRecipes as PreRecipe[]).some(b=>b.id===p.preRecipeId),'配方引用的原料或茶底不存在');
   }

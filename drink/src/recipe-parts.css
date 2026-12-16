@@ -28,17 +28,6 @@
 .part-draft .quantity-input select { max-width: 68px; }
 .part-draft .form-error { grid-column: 1/-1; }
 .part-draft .inline-actions button:disabled { opacity: .4; }
-.ingredient-rows .ingredient-main:disabled { opacity: .8; cursor: default; }
-.ingredient-rows .ingredient-row .icon-button:disabled { opacity: .25; }
-.ingredient-rows .ingredient-row { transition: background-color 180ms; }
-.ingredient-rows .ingredient-row.confirm-remove { background: #fff4ee; border-radius: 10px; }
-.ingredient-row.confirm-remove .row-delete { opacity: 1; color: #ab3c28; background: #fce2d7; }
-.remove-toast {
-  position: fixed; z-index: 95; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom));
-  transform: translateX(-50%); pointer-events: none; white-space: nowrap;
-  padding: 12px 20px; border-radius: 22px; background: #213e32; color: white;
-  box-shadow: 0 5px 20px #163d2929; font-size: 14px;
-}
 @container (max-width: 446px) {
   .part-draft { grid-template-columns: minmax(0,1fr) clamp(94px,34%,116px) auto; gap: 5px; padding: 6px 0; min-height:54px; }
   .part-draft:not(:last-child) { min-height:66px; }
@@ -53,16 +42,4 @@
 .part-draft :is(input,select,button):focus-visible { outline:1px solid #448865; outline-offset:-1px; }
 @media (prefers-reduced-motion:no-preference) {
   .part-draft { animation: step-unfold 230ms ease-out; transform-origin: top; }
-  .confirm-remove { animation: row-nudge 320ms ease-out; }
-  .remove-toast { animation-name: toast-show; animation-timing-function: ease-out; }
-  @keyframes row-nudge {
-    20% { transform: translateX(-4px); }
-    42% { transform: translateX(3px); }
-    66% { transform: translateX(-2px); }
-    84% { transform: translateX(1px); }
-  }
-  @keyframes toast-show {
-    0%,100% { opacity: 0; translate: 0 7px; }
-    5%,94% { opacity: 1; translate: 0 0; }
-  }
 }

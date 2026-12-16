@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { IconCheck, IconLeaf, IconX } from '@tabler/icons-react';
+import { IconCheck, IconLeaf } from '@tabler/icons-react';
+import { useInlineForm } from './RowActions';
 import { brewMetrics, number, setTeaRatio } from './model';
 import type { Ingredient, PreRecipe } from './model';
 
@@ -54,7 +55,11 @@ export function BrewPanel(props:Props){
 
 function BrewFields({base,library,ratio,onSave,onCancel}:Props&{ratio:number|null}){
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
-  return <form className="tea-card tea-edit" onKeyDown={e=>{if(e.key==='Escape'&&!busy)onCancel?.();}}
+  const form=useInlineForm(()=>onCancel?.(),!busy);
+  return <form ref={form} className="tea-card tea-edit" onKeyDown={e=>{
+    if(e.key==='Escape'&&!busy)onCancel?.();
+    if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&!e.nativeEvent.isComposing)e.preventDefault();
+  }}
     onSubmit={async e=>{
       e.preventDefault();
       if(busy)return;
@@ -74,8 +79,7 @@ function BrewFields({base,library,ratio,onSave,onCancel}:Props&{ratio:number|nul
     }}>
     <div className="tea-title"><IconLeaf size={22}/>
       {base?<span>{base.name}</span>:<input name="name" aria-label="茶底名称" placeholder="茶底名称" required maxLength={80} autoFocus/>}
-      <button type="button" className="icon-button" aria-label="取消编辑茶底" disabled={busy} onClick={onCancel}><IconX size={18}/></button>
-      <button className="icon-button" aria-label="保存茶底" disabled={busy}><IconCheck size={20}/></button>
+      <button className="icon-button save-tick" aria-label="保存茶底" disabled={busy}><IconCheck size={17}/></button>
     </div>
     <div className="tea-stats">
       <label><b>1:<input name="ratio" aria-label="茶水比" autoFocus={!!base} required={!base||ratio!==null} type="number" min="0.001" step="any" defaultValue={ratio??''}/></b>茶水比</label>

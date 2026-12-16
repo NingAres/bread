@@ -1,9 +1,10 @@
 import { Children, cloneElement, isValidElement, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { FormEvent, ReactNode, ReactElement } from 'react';
-import { IconPlus, IconTrash, IconCircleCheckFilled, IconCheck, IconX, IconChevronDown } from '@tabler/icons-react';
-import { categories, drinkTypes, units, snapshot, calculate, money, number, brewMetrics } from './model';
-import type { Ingredient, Part, PreRecipe, Recipe, Step, Trial, Unit } from './model';
+import { IconPlus, IconTrash, IconCircleCheckFilled, IconCheck, IconChevronDown } from '@tabler/icons-react';
+import { categories, drinkTypes, units, money, number, brewMetrics } from './model';
+import type { Ingredient, Part, PreRecipe, Recipe, Step, Unit } from './model';
+import { useInlineForm } from './RowActions';
 import type { Workspace } from './domain/workspace';
 import { displayNotes } from './domain/examples';
 import { MaterialIcon } from './MaterialIcon';
@@ -125,7 +126,9 @@ export function PartEditor({part,workspace,onSave,onCancel,onCreate}:{part?:Part
     }catch(reason){setError(reason instanceof Error?reason.message:'保存失败');}
     finally{setSaving(false);}
   }
-  return <form className="part-draft" onSubmit={submit} onKeyDown={e=>{
+  const form=useInlineForm(onCancel,!saving&&!choosing);
+  return <form ref={form} className="part-draft" onSubmit={submit} onKeyDown={e=>{
+    if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&!e.nativeEvent.isComposing)e.preventDefault();
     if(e.key==='Escape'&&!choosing&&!saving&&!e.nativeEvent.isComposing&&!e.defaultPrevented)onCancel();
   }}>
     <button type="button" className="draft-source" autoFocus={!part} disabled={saving} aria-haspopup="dialog" onClick={()=>items.length?setChoosing(true):onCreate()}>
@@ -141,8 +144,7 @@ export function PartEditor({part,workspace,onSave,onCancel,onCreate}:{part?:Part
     }}/>
     <div className="quantity-input"><input ref={quantity} aria-label="用量" placeholder="用量" autoFocus={!!part} disabled={!current||saving} type="number" min="0.001" step="any" required value={amount} onChange={e=>setAmount(e.target.value)}/>{current&&<UnitSelect value={unit} onChange={setUnit}/>}</div>
     <div className="inline-actions">
-      <button className="icon-button" type="button" disabled={saving} aria-label="取消选料" onClick={onCancel}><IconX size={17}/></button>
-      <button className="icon-button" type="submit" disabled={!current||!amount||saving} aria-label="保存用量"><IconCheck size={18}/></button>
+      <button className="icon-button save-tick" type="submit" disabled={!current||!amount||saving} aria-label="保存用量"><IconCheck size={17}/></button>
     </div>
     {error&&<p className="form-error" role="alert">{error}</p>}
   </form>;
@@ -165,8 +167,4 @@ export function StepFields({steps,setSteps}:{steps:Step[];setSteps:(steps:Step[]
     <div className="form-grid"><Field label="时间（分钟）"><input type="number" min="0" step="any" value={step.minutes??''} onChange={e=>update(step.id,{minutes:nullable(e.target.value)})}/></Field><Field label="温度（°C）"><input type="number" min="0" max="300" step="any" value={step.temperature??''} onChange={e=>update(step.id,{temperature:nullable(e.target.value)})}/></Field></div>
   </div>)}
   <button className="add-row" type="button" onClick={()=>setSteps([...steps,{id:uid(),text:'',minutes:null,temperature:null}])}><IconPlus size={18}/>添加制作步骤</button></>;
-}
-export function TrialEditor({recipe,workspace,onSave,onCancel}:{recipe:Recipe;workspace:Workspace;onSave:(trial:Trial)=>Promise<void>;onCancel:()=>void}){
-  const [date,setDate]=useState(new Date().toLocaleDateString('en-CA')),[score,setScore]=useState(4),[notes,setNotes]=useState(''),[changes,setChanges]=useState('');
-  return <EditorForm onCancel={onCancel} onSave={()=>{const cost=calculate(recipe,workspace.library,workspace.preRecipes);return onSave({id:uid(),date,score,notes,changes,snapshot:snapshot(recipe,workspace.library,workspace.preRecipes),cost:cost.cost,complete:cost.complete});}}><div className="form-grid"><Field label="试做日期"><input type="date" required value={date} onChange={e=>setDate(e.target.value)}/></Field><Field label="评分"><select value={score} onChange={e=>setScore(Number(e.target.value))}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} / 5</option>)}</select></Field></div><Field label="这次喝起来怎么样"><textarea autoFocus required rows={4} maxLength={10000} placeholder="茶香、甜度、口感" value={notes} onChange={e=>setNotes(e.target.value)}/></Field><Field label="下次改良"><textarea rows={3} maxLength={10000} placeholder="例如：糖浆减至 8 mL" value={changes} onChange={e=>setChanges(e.target.value)}/></Field></EditorForm>;
 }

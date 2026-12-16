@@ -4,6 +4,41 @@ import { calculate, convert, brewMetrics, brewParts, setTeaRatio, scaleRecipe, s
 import { exampleWorkspace } from './examples.ts';
 import { emptyWorkspace, validateWorkspace } from './workspace.ts';
 import { mergeWorkspaces } from './merge.ts';
+import { takeRecord } from './deletion.ts';
+
+test('撤销按相邻原料定位，不回滚删除后对其他原料的修改',()=>{
+  const w=exampleWorkspace(),recipe=w.recipes[0];
+  const original=structuredClone(recipe.items[1]);
+  const restore=takeRecord(w,{collection:'items',recipeId:recipe.id,id:original.id});
+  const latest=structuredClone(w);
+  latest.recipes[0].items[0].amount=245;
+  latest.recipes[0].items.unshift({id:'extra',ingredientId:'milk',amount:10,unit:'mL'});
+  const restored=validateWorkspace(restore(latest)).recipes[0];
+  assert.deepEqual(restored.items[2],original);
+  assert.equal(restored.items[1].amount,245);
+  assert.throws(()=>restore(latest),/已存在/);
+});
+
+test('删除保护引用，撤销步骤不会写入另一份配方',()=>{
+  const w=exampleWorkspace(),recipe=w.recipes[0];
+  assert.throws(()=>takeRecord(w,{collection:'preRecipes',id:'jasmine-base'}),/使用/);
+  assert.throws(()=>takeRecord(w,{collection:'library',id:'jasmine'}),/使用/);
+  const restore=takeRecord(w,{collection:'steps',recipeId:recipe.id,id:recipe.steps[0].id});
+  w.recipes.shift();
+  assert.throws(()=>restore(w),/找不到/);
+});
+
+test('旧试做与三项五星试做可共存，拒绝无效时间与越界分数',()=>{
+  const w=exampleWorkspace(),r=w.recipes[0];
+  const old={id:'old',date:'2026-12-16',score:4,notes:'旧笔记',changes:'',snapshot:snapshot(r,w.library,w.preRecipes),cost:0,complete:false};
+  const trial={...old,id:'new',ratings:{blend:3,sweetness:2,texture:4},time:'12:25',needsImprovement:true};
+  r.trials.push(old,trial);
+  assert.deepEqual(validateWorkspace(w).recipes[0].trials,r.trials);
+  trial.time='24:12';
+  assert.throws(()=>validateWorkspace(w),/时间/);
+  trial.time='00:00';trial.ratings.texture=6;
+  assert.throws(()=>validateWorkspace(w),/评分/);
+});
 
 test('cc 与 mL 等价，g 与体积转换必须有具体原料密度',()=>{
   assert.equal(convert(100,'cc','mL',null),100);assert.equal(convert(100,'g','mL',null),null);assert.equal(convert(103,'g','cc',1.03),100);assert.equal(convert(100,'mL','g',1.03),103);

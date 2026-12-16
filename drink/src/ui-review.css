@@ -229,7 +229,7 @@
   .sidebar .category-filter button { min-height: 44px; padding: 3px 0; gap: 2px; }
   .sidebar .category-filter svg { height: 17px; }
 }
-.base-grid { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; }
+.base-grid { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; container:tea-grid / inline-size; }
 .base-grid > .base-library-row,.base-slot { flex:0 1 410px; min-width:0; max-width:100%; }
 .base-grid .tea-card,.base-slot .add-card { width:100%; min-height:176px; }
 .base-grid .tea-card { padding-block:20px 23px; }
@@ -245,10 +245,20 @@
   border:1.5px dashed #a4c6b1; border-radius:17px; color:#347653; background:#f4faf5;
   transition:background .18s, border-color .18s, transform .18s;
 }
+.base-slot { display:grid; grid-template-columns:100%; }
+/* Only animate when two 410px cards and the 16px gap fit on one line. */
+@container tea-grid (min-width:836px) {
+  .base-slot:has(.add-card) { grid-template-columns:50%; }
+  .base-slot .tea-edit { overflow:clip; }
+  .base-slot .tea-edit :is(.tea-title,.tea-stats) { width:364px; }
+}
+.base-slot > * { min-width:0; }
 .base-slot .add-card:active { transform:none; }
 .base-grid .tea-edit { animation:none; }
 @media(prefers-reduced-motion:no-preference){
+  .base-slot { transition:grid-template-columns .32s cubic-bezier(.22,.75,.25,1); }
   .base-grid :is(.tea-title,.tea-stats,.add-card svg) { animation:tea-content .2s ease-out; }
+  .base-slot .tea-edit :is(.tea-title,.tea-stats) { animation-delay:.1s; animation-fill-mode:backwards; }
   @keyframes tea-content { from {opacity:0} }
 }
 .recipe-list > .add-card { width:100%; min-height:64px; margin:8px 0 4px; border-radius:12px; background:#ffffff65; }

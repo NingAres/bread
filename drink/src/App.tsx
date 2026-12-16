@@ -18,7 +18,7 @@ import { Trials } from './Trials';
 import { RecipeParts, PartContent } from './RecipeParts';
 import { StepTimeline, StepContent } from './StepTimeline';
 import { MaterialIcon } from './MaterialIcon';
-import { DrinkGlass, compositionColor } from './DrinkGlass';
+import { DrinkGlass, glassPreset } from './DrinkGlass';
 import './app.css';
 import './account.css';
 import './ui-review.css';
@@ -252,15 +252,17 @@ function SnapshotView({saved}:{saved:RecipeSnapshot}){
 
 function Settlement({recipe,library,bases,onScale}:{recipe:Recipe|RecipeSnapshot;library:Ingredient[];bases:PreRecipe[];onScale?:(cups:number)=>void}){
   const result=calculate(recipe,library,bases);
-  // Ice always belongs in the legend. Its mass contributes volume only with an explicit density.
+  // Solid illustrations are presence markers, never estimates of displacement.
   const composition=result.rows.flatMap((row,index)=>{
     const {part,name,category}=row;
     const ice=category==='水与冰'&&/冰|^ice\b/i.test(name);
-    if(part.amount<=0||(!ice&&part.unit==='g'))return [];
-    const density=ice?library.find(i=>i.id===part.ingredientId)?.density:null;
+    if(part.amount<=0)return [];
+    const preset=glassPreset(name,category,index);
+    if(!ice&&!preset.art&&!part.preRecipeId&&part.unit==='g')return [];
+    const density=part.preRecipeId?bases.find(b=>b.id===part.preRecipeId)?.density:library.find(i=>i.id===part.ingredientId)?.density;
     const volume=convert(part.amount,part.unit,'mL',density??null);
-    const level=ice?3:/糖浆|糖液|果糖|糖蜜|syrup/i.test(name)?0:part.preRecipeId?1:2;
-    return [{part,name,ice,volume,level,color:ice?'#8dcfe1':compositionColor(category,index)}];
+    const level=ice?3:preset.sinks||/糖浆|糖液|果糖|糖蜜|syrup/i.test(name)?0:part.preRecipeId?1:2;
+    return [{part,name,ice,volume,level,art:preset.art,color:ice?'#8dcfe1':preset.color}];
   }).sort((a,b)=>a.level-b.level);
   const layers=composition.flatMap(row=>row.volume===null?[]:[{id:row.part.id,amount:row.volume,color:row.color}]);
   const volume=layers.reduce((sum,l)=>sum+l.amount,0);
@@ -279,7 +281,13 @@ function Settlement({recipe,library,bases,onScale}:{recipe:Recipe|RecipeSnapshot
         <path d="M10 15Q12 10 17 9" stroke="#fff6d6" strokeWidth="3" strokeLinecap="round"/>
         <path d="M16 13l6 8 6-8m-12 8h12m-12 5h12m-6-5v9" stroke="#905624" strokeWidth="3" strokeLinecap="round"/>
       </svg>
-      <Changing value={priced?result.perCup.toFixed(2):'??'}/>
+      {priced?<Changing value={result.perCup.toFixed(2)}/>:
+        <svg width="52" height="40" viewBox="0 0 52 40" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
+          {[-9,9].map((angle,i)=><g key={angle} transform={`translate(${i*25+1} 0) rotate(${angle} 12 20)`}>
+            <path d="M3 12C3 1 22 1 22 12C22 19 15 19 15 23C15 27 9 27 9 23C9 16 16 16 16 12C16 8 9 8 9 12C9 16 3 16 3 12Z"/>
+            <circle cx="12" cy="32" r="3.3"/>
+          </g>)}
+        </svg>}
     </strong>
     {onScale&&'id' in recipe&&<div className="scale-row"><label htmlFor="cup-count">制作杯数</label><div className="stepper"><button aria-label="减少一杯" disabled={recipe.cups<=1} onClick={()=>{onScale(recipe.cups-1);}}>−</button><input id="cup-count" key={recipe.id+recipe.cups} type="number" min="1" max="10000" step="1" defaultValue={recipe.cups} onBlur={e=>{const cups=Number(e.target.value);if(Number.isInteger(cups)&&cups>=1&&cups<=10000&&cups!==recipe.cups)onScale(cups);else e.target.value=String(recipe.cups);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/><button aria-label="增加一杯" disabled={recipe.cups>=10000} onClick={()=>{onScale(recipe.cups+1);}}>＋</button></div></div>}
     <div className="settlement-totals">
@@ -288,7 +296,7 @@ function Settlement({recipe,library,bases,onScale}:{recipe:Recipe|RecipeSnapshot
       <span><IconCube size={20}/>质量用量<b><Changing value={number(result.mass)}/> g</b></span>
     </div>
     {composition.length>0&&<div className="composition"><h3>体积组成</h3><div className="mix-chart">
-      <DrinkGlass layers={layers} hasIce={hasIce}/>
+      <DrinkGlass layers={layers} hasIce={hasIce} art={composition.flatMap(row=>row.art?[row.art]:[])}/>
       <div className="mix-legend">{composition.map(({part,name,color,volume})=><span key={part.id}>
         <i style={{background:color}}/><span className="mix-name" title={name}>{name}</span>
         <small><Changing value={number(part.amount)}/> {part.unit}{part.unit==='g'&&volume!==null&&<> · <Changing value={number(volume)}/> mL</>}</small>

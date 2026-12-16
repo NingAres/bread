@@ -61,19 +61,17 @@ html,.recipe-list,.modal-content,.source-grid,textarea,.conflict-choice pre { sc
 .recipe-heading .title-line { flex-wrap:nowrap; justify-content:center; align-items:flex-end; text-align:center; gap:8px; }
 .recipe-heading h1 { overflow-wrap:anywhere; min-width:0; }
 .recipe-heading .category-label { display:inline-flex; align-items:center; flex:none; gap:4px; padding:4px 8px; margin-bottom:2px; border-radius:16px; white-space:nowrap; }
-/* Keep both text snapshots at their native size. Only the empty surface changes geometry. */
+/* Move immediately. Keep text at native size and hand off opacity during the same motion. */
 ::view-transition-group(material-zoom) {
-  animation-duration:250ms; animation-delay:60ms; animation-fill-mode:both;
-  animation-timing-function:cubic-bezier(.22,.72,.24,1);
+  animation-duration:280ms; animation-delay:0s; animation-fill-mode:both;
+  animation-timing-function:cubic-bezier(.25,.65,.3,1);
   overflow:clip; border-radius:12px; background:white; box-shadow:0 3px 16px #17473512;
 }
 ::view-transition-old(material-zoom),::view-transition-new(material-zoom) {
   width:100%; height:100%; object-fit:none; object-position:top left; mix-blend-mode:normal;
 }
-::view-transition-old(material-zoom) { animation:material-out 60ms ease-out both; }
-::view-transition-new(material-zoom) { animation:material-in 100ms ease-out 310ms both; }
-:root:has(.view-library)::view-transition-old(root) { animation:material-out 100ms ease-out both; }
-:root:has(.view-library)::view-transition-new(root) { animation:material-in 150ms ease-out 100ms both; }
+::view-transition-old(material-zoom) { animation:material-out 80ms ease-out both; }
+::view-transition-new(material-zoom) { animation:material-in 180ms ease-out 80ms both; }
 @keyframes material-out { from { opacity:1; } to { opacity:0; } }
 @keyframes material-in { from { opacity:0; } to { opacity:1; } }
 @media(min-width:761px) {

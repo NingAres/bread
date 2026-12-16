@@ -90,12 +90,14 @@ export function SourceCards<T extends Source>({items,current,onPick}:{items:T[];
   </div>;
 }
 
-export function SourceDialog<T extends Source>({open,onClose,items,current,onPick,children,title='选择原料或茶底'}:{
+export function SourceDialog<T extends Source>({open,onClose,onAfterClose,items,current,onPick,children,title='选择原料或茶底'}:{
+  onAfterClose?:()=>void;
   open:boolean;onClose:()=>void;items:T[];current?:T;onPick:(item:T)=>void;children?:ReactNode;title?:string;
 }){
   return <Dialog.Root open={open} onOpenChange={value=>{if(!value)onClose();}}>
     <Dialog.Portal><Dialog.Overlay className="modal-overlay picker-overlay"/>
-      <Dialog.Content className="modal-content picker-dialog" aria-describedby={undefined}>
+      <Dialog.Content className="modal-content picker-dialog" aria-describedby={undefined}
+        onCloseAutoFocus={event=>{if(onAfterClose){event.preventDefault();onAfterClose();}}}>
         <Dialog.Title>{title}</Dialog.Title>
         <Dialog.Close type="button" className="modal-close icon-button" aria-label="关闭选料">×</Dialog.Close>
         <SourceCards items={items} current={current} onPick={onPick}/>
@@ -130,10 +132,12 @@ export function PartEditor({part,workspace,onSave,onCancel,onCreate}:{part?:Part
       {current?<><MaterialIcon category={sourceCategory(current)} name={current.name}/><strong>{current.name}</strong></>:<span>{items.length?'选择原料或茶底':'新建原料'}</span>}
       <IconChevronDown size={16}/>
     </button>
-    <SourceDialog open={choosing} onClose={()=>setChoosing(false)} items={items} current={current} onPick={item=>{
+    <SourceDialog open={choosing} onClose={()=>setChoosing(false)} items={items} current={current} onAfterClose={()=>{
+      if(quantity.current?.disabled)quantity.current.closest('form')?.querySelector<HTMLButtonElement>('.draft-source')?.focus();
+      else {quantity.current?.focus();quantity.current?.select();}
+    }} onPick={item=>{
       if(current!==item)setUnit('category' in item?item.packageUnit:item.yieldUnit);
       setKey(sourceKey(item));setChoosing(false);
-      requestAnimationFrame(()=>{quantity.current?.focus();quantity.current?.select();});
     }}/>
     <div className="quantity-input"><input ref={quantity} aria-label="用量" placeholder="用量" autoFocus={!!part} disabled={!current||saving} type="number" min="0.001" step="any" required value={amount} onChange={e=>setAmount(e.target.value)}/>{current&&<UnitSelect value={unit} onChange={setUnit}/>}</div>
     <div className="inline-actions">

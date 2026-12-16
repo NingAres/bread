@@ -52,6 +52,43 @@
 .sidebar-heading { gap:10px; padding-left:0; margin:20px 0 10px; }
 .sidebar-heading > span { display:inline-flex; align-items:center; gap:6px; line-height:1; white-space:nowrap; }
 .sidebar-heading small { margin:0; line-height:1; }
+.search-field:focus-within { border-color:#428560; box-shadow:0 0 0 2px #44886524; }
+.search-field input:focus,.inline-metrics input:focus { outline:none; }
+.library-heading { align-items:center; flex-wrap:nowrap; }
+.library-heading .icon-button { color:var(--accent); }
+.swipe-row { display:contents; }
+.swipe-actions { display:none; }
+@keyframes detail-forward { from { opacity:0; transform:translateX(22px); } }
+@keyframes list-back { from { opacity:0; transform:translateX(-20px); } }
+@media(max-width:760px) {
+  .view-recipes.has-recipes:not(.mobile-detail) .sidebar { min-height:100dvh; border:0; }
+  .view-recipes.has-recipes:not(.mobile-detail) .jasmine-lower { display:block; left:-54px; bottom:-35px; opacity:.48; }
+  .view-recipes:not(.mobile-detail) :is(.search-field,.sidebar-heading,.recipe-list) { animation:list-back 320ms cubic-bezier(.2,.7,.3,1); }
+  .view-recipes:not(.mobile-detail) .sidebar-heading { margin:8px 0 16px; }
+  .view-recipes.has-recipes .recipe-list { flex:auto; overflow:visible; }
+  .app-shell.mobile-detail { overflow-x:clip; }
+  .mobile-detail .main-content { animation:detail-forward 340ms cubic-bezier(.2,.7,.3,1); padding-top:10px; }
+  .mobile-detail .page-header { display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px; padding-bottom:18px; }
+  .mobile-detail .page-header>div:first-child { display:contents; }
+  .mobile-detail .mobile-back { margin:0; justify-self:start; font-size:14px; min-height:42px; }
+  .mobile-detail .header-actions { grid-area:1/2; padding:0; gap:4px; }
+  .mobile-detail .header-actions .icon-button { width:42px; height:42px; }
+  .mobile-detail .header-actions [aria-label="复制配方"] { display:none; }
+  .mobile-detail .title-line { grid-column:1/-1; flex-wrap:nowrap; gap:10px; }
+  .mobile-detail h1 { font-size:23px; overflow-wrap:anywhere; }
+  .mobile-detail .category-label { flex:none; }
+  .mobile-detail .recipe-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-bottom:22px; }
+  .mobile-detail .recipe-tabs button { padding:0 0 9px; font-size:14px; }
+  .editing-material .search-field,.library-item .library-main>svg,.library-item>.icon-button { display:none; }
+  .swipe-row { display:flex; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; border-radius:11px; user-select:none; }
+  .swipe-row::-webkit-scrollbar { display:none; }
+  .swipe-row>* { flex:0 0 100%; scroll-snap-align:start; }
+  .swipe-row .recipe-link { margin:0; }
+  .recipe-list .swipe-row+.swipe-row { margin-top:8px; }
+  .swipe-row .swipe-actions { display:flex; flex-basis:124px; padding-left:6px; scroll-snap-align:end; }
+  .swipe-actions button { flex:1; border:0; font-size:14px; color:white; background:#247650; border-radius:10px 0 0 10px; }
+  .swipe-actions button+button { background:#b63e36; border-radius:0 10px 10px 0; }
+}
 .sidebar-heading .category-trigger { margin-left:auto; width:min(50%,130px); min-height:38px; padding:6px 10px; gap:8px; font-size:14px; line-height:1; background:#fff; }
 .sidebar-heading .category-trigger:hover,.sidebar-heading .category-trigger[aria-expanded=true] { background:#d9eddf; }
 .sidebar-heading .category-trigger svg { width:18px; }
@@ -337,9 +374,13 @@
   .inline-step textarea { grid-column: 1/-1; }
   .inline-metrics input[type=number] { width: 46px; font-size: 14px; }
 }
-@container (max-width: 325px) {
-  .inline-step { grid-template-columns: 1fr; }
-  .inline-actions { justify-self: end; }
+@container (max-width: 420px) {
+  .inline-step { grid-template-columns: minmax(0,1fr); padding:12px; gap:12px; }
+  .inline-step textarea { min-height:80px; padding:2px; font-size:16px; }
+  .inline-step .inline-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .inline-step .inline-metrics input[type=number] { width:100%; font-size:16px; }
+  .inline-step .inline-actions { justify-self:end; gap:12px; }
+  .inline-step .inline-actions button.icon-button { width:40px; height:40px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .inline-step { animation: step-unfold 240ms cubic-bezier(.2,.7,.3,1); transform-origin: top; }

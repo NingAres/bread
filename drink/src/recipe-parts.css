@@ -40,9 +40,17 @@
   box-shadow: 0 5px 20px #163d2929; font-size: 14px;
 }
 @container (max-width: 446px) {
-  .part-draft { grid-template-columns: minmax(0,1fr) auto; gap: 9px; }
-  .draft-source { grid-column: 1/-1; }
+  .part-draft { grid-template-columns: minmax(0,1fr) clamp(94px,34%,116px) auto; gap: 5px; padding: 6px 0; min-height:54px; }
+  .part-draft:not(:last-child) { min-height:66px; }
+  .part-draft .draft-source { min-width:0; gap:3px; padding:5px 6px; min-height:40px; font-size:13px; }
+  .draft-source :is(strong,span) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .draft-source svg:not(:last-child) { display:none; }
+  .part-draft .quantity-input { gap:0; background:white; border:1px solid #cde4d6; border-radius:9px; }
+  .part-draft .quantity-input :is(input,select) { border:0; min-height:38px; padding:4px; font-size:16px; background:none; }
+  .part-draft .quantity-input select { max-width:42px; padding:0; font-size:13px; }
+  .part-draft .inline-actions { gap:1px; }
 }
+.part-draft :is(input,select,button):focus-visible { outline:1px solid #448865; outline-offset:-1px; }
 @media (prefers-reduced-motion:no-preference) {
   .part-draft { animation: step-unfold 230ms ease-out; transform-origin: top; }
   .confirm-remove { animation: row-nudge 320ms ease-out; }
